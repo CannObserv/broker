@@ -75,6 +75,23 @@ def test_the_runbook_names_every_grouped_stream_once(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(RUNBOOKS))
+def test_the_runbook_excuses_no_grouped_stream_as_absent(name: str) -> None:
+    """Every grouped stream must come back, so no line may excuse one as absent.
+
+    "absent until they ship" outlived all three streams it named: #85's restore
+    rehearsal (2026-12-02) found each present, with its group. Against a
+    restored or restarted server the excuse reads a lost stream as expected.
+    """
+    grouped = set(documented_group_consumers())
+    excused = [
+        line.strip()
+        for line in (DOCS / name).read_text().splitlines()
+        if "absent" in line and grouped & set(re.findall(r"[\w.-]+", line))
+    ]
+    assert not excused, f"{name} excuses a grouped stream as absent: {excused}"
+
+
+@pytest.mark.parametrize("name", sorted(RUNBOOKS))
 def test_every_stream_loop_iterates_over_the_grouped_streams(name: str) -> None:
     text = _text(name)
     definition = _DEFINITION.search(text)
