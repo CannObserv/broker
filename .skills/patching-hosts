@@ -48,9 +48,9 @@ depends valkey-server tailscaled
 # The skill's default redis step holds redis-server redis-tools alone, and
 # valkey-server's postinst restarts the unit on upgrade: without this line a
 # Valkey update would ride the bulk lane and restart the bus outside a held
-# step. Naming the default step replaces it, so the 7.0 packages, installed and
-# stopped through #85's soak, stay in it too until they are removed.
-hold redis-server redis-tools valkey-server valkey-tools redis
+# step. Naming the default step replaces it. The 7.0 packages left this line
+# when they were removed at #85's soak end (2026-12-02).
+hold valkey-server valkey-tools redis
 
 # --- who is told ----------------------------------------------------------
 # Each bus participant (docs/STREAMS.md, docs/NETWORK-PATHS.md).

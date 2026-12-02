@@ -129,13 +129,13 @@ def test_the_callers_are_the_public_participants() -> None:
     assert {words[0] for words in _named("caller")} == PUBLIC_CALLERS
 
 
-def test_both_engines_packages_are_one_held_step() -> None:
+def test_valkeys_packages_are_one_held_step() -> None:
     """The skill's default ``redis`` step holds ``redis-server redis-tools``
     alone, and ``valkey-server``'s postinst restarts the unit on upgrade, so
     without this line a Valkey update would ride the bulk lane and restart the
-    bus outside a held step. The 7.0 packages stay in it for the soak, when they
-    are still installed (CannObserv/broker#85). A line naming a default step
-    replaces that default."""
-    assert ["redis-server", "redis-tools", "valkey-server", "valkey-tools", "redis"] in _named(
-        "hold"
-    )
+    bus outside a held step. A line naming a default step replaces that default.
+    The 7.0 packages left it with the packages themselves, at the soak's end
+    (CannObserv/broker#85, 2026-12-02): no line holds what is not installed."""
+    assert ["valkey-server", "valkey-tools", "redis"] in _named("hold")
+    named = {word for words in _named("hold") for word in words}
+    assert not named & {"redis-server", "redis-tools"}

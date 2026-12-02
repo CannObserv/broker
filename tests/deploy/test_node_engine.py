@@ -39,11 +39,9 @@ HISTORY = (
 )
 HISTORY_DIRS = ("docs/archive/", "docs/plans/")
 
-#: Lines that name the 7.0 packages on purpose, exactly as written: the knob's
-#: held step keeps them out of the bulk lane while the soak leaves them installed.
-ALLOWED = {
-    ".skills/patching-hosts": {"hold redis-server redis-tools valkey-server valkey-tools redis"},
-}
+#: Lines that name the 7.0 packages on purpose, exactly as written. None since
+#: the soak's end removed them (2026-12-02): the knob's hold left with them.
+ALLOWED: dict[str, set[str]] = {}
 
 
 def _rel(path: Path) -> str:

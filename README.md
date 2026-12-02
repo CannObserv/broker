@@ -170,7 +170,8 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   P1/P1b/P2 (the probe's `driver_info=None`, the backup's checker and version
   key for both engines) landed in #102; P3 (unit, paths, CLI) and P4
   (`+client|setinfo` for the five clients that send it) rode the window. The
-  7.0 packages stay installed and stopped through the soak, then go.
+  7.0 packages stayed installed and stopped through the soak, and were removed
+  2026-12-02 after its restore rehearsal; `/var/lib/redis` stays one more cycle.
 
 ## What stayed in archiver
 
