@@ -298,7 +298,6 @@ rcli acladmin SELECT 0                           # -> OK
 # The data, against the snapshot taken before the window. Lengths alone are not
 # enough - entries-added is the counter that tells a trim from a wipe.
 # Every grouped stream: twelve groups on eleven (docs/STREAMS.md); a test pins it.
-# The info.watch-* pair (#93) and content.capture (#114) are absent until they ship.
 GROUPED="content.fetch content.blobs content.revisions content.artifacts
          content.replicate content.persist content.process content.derived
          info.watch-events info.watch-check content.capture"
