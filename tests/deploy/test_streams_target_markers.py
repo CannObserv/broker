@@ -68,17 +68,28 @@ def test_the_rule_reads_the_inventory() -> None:
     assert "info.changes" not in marked_grouped_rows()
 
 
+def _no_such_key(e: redis_pkg.exceptions.ResponseError) -> bool:
+    """The one refusal that means "nothing has run". Any other - a ``NOPERM``
+    above all, a ``ResponseError`` too - re-raises: read as an empty stream it
+    would turn this test green on a lost grant, and leave an ``ACL LOG`` entry."""
+    return "no such key" in str(e).lower()
+
+
 def _length(client: redis_pkg.Redis, stream: str) -> int:
     try:
         return int(client.xinfo_stream(stream)["length"])
-    except redis_pkg.exceptions.ResponseError:
-        return 0  # no such key: nothing has run
+    except redis_pkg.exceptions.ResponseError as e:
+        if not _no_such_key(e):
+            raise
+        return 0
 
 
 def _groups(client: redis_pkg.Redis, stream: str) -> set[str]:
     try:
         return {g["name"] for g in client.xinfo_groups(stream)}
-    except redis_pkg.exceptions.ResponseError:
+    except redis_pkg.exceptions.ResponseError as e:
+        if not _no_such_key(e):
+            raise
         return set()
 
 
