@@ -28,12 +28,13 @@ def directive(path: Path, key: str) -> list[str]:
 
 
 def test_there_are_services_to_check() -> None:
-    """The glob found the units, so the cases below cannot pass by being none."""
-    assert [p.name for p in SERVICES] == [
+    """The glob found the units, so the cases below cannot pass by being none.
+    A subset, not the list: a new service is held to the same cases unasked."""
+    assert {
         "broker-backup.service",
         "broker-bus-health.service",
         "broker-drift.service",
-    ]
+    } <= {p.name for p in SERVICES}
 
 
 @pytest.mark.parametrize("path", SERVICES, ids=lambda p: p.name)
