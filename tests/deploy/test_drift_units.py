@@ -9,7 +9,6 @@ skips (CannObserv/broker#81).
 from __future__ import annotations
 
 import re
-import shlex
 import sys
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from tests.deploy.conftest import (
     outcome_of,
     pretend_node,
     read_installed,
+    release_command,
     require_broker_node,
 )
 
@@ -44,8 +44,9 @@ def test_service_is_a_oneshot_drift_check_from_live() -> None:
     assert _directive(text, "Type") == ["oneshot"]
     assert _directive(text, "WorkingDirectory") == [str(LIVE)]
     (exec_start,) = _directive(text, "ExecStart")
-    assert shlex.split(exec_start) == [f"{LIVE}/.venv/bin/python", "-m", "src.broker.drift"], (
-        "the release's venv, run from live, so read_revision() reads live's REVISION (#105 CR 2)"
+    assert release_command(exec_start) == ["python", "-m", "src.broker.drift"], (
+        "the venv of the release live resolved to, so read_revision() reads its REVISION "
+        "(#105 CR 2) and no import comes from the next one (#160)"
     )
 
 

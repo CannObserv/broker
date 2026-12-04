@@ -17,10 +17,11 @@ User=broker-bus-health
 Group=broker-bus-health
 # The release scripts/deploy.sh last switched to (#22, #107): root's, read-only,
 # one commit on origin/main with its own frozen venv. Resolved at each start,
-# so a tick already running finishes on the release it started on, and nothing
-# done in a checkout reaches a tick until a deploy puts it here. The build the
-# tick reports is that release's REVISION, read beside the src/ that `-m
-# src.broker.*` imports from here (#105 CR 2): ExecStart= keeps that shape.
+# so a tick already running finishes on the release it started on (its venv's
+# packages too, since ExecStart= starts that release's python, #160), and
+# nothing done in a checkout reaches a tick until a deploy puts it here. The
+# build the tick reports is that release's REVISION, read beside the src/ that
+# `-m src.broker.*` imports from here (#105 CR 2): ExecStart= keeps that shape.
 WorkingDirectory=/srv/broker/live
 # Compiled at build, and the release is 555: no tick writes bytecode.
 Environment=PYTHONDONTWRITEBYTECODE=1
@@ -127,4 +128,12 @@ TimeoutStartSec=60
 # 0755 directory, which it can read - and its absence
 # where the directory itself is absent means "no backup unit on this node",
 # which is a deploy checklist item rather than a finding every ten minutes.
-ExecStart=/srv/broker/live/.venv/bin/python -m src.broker.bus_health --state-file ${STATE_DIRECTORY}/state.json --backup-state-file /var/lib/broker-backup/state.json
+# Through sh, from the release WorkingDirectory= resolved at start, never
+# python through live: Python takes sys.prefix from the path it was started
+# by, so a run still going when the deploy moves live would import the next
+# release's packages (#160, skills#649). The command follows the script as its
+# $0 and $@, so systemd still expands it as before; exec keeps python the main
+# PID.
+ExecStart=/bin/sh -c 'exec "$$(pwd -P)/.venv/bin/$$0" "$$@"' python -m src.broker.bus_health --state-file ${STATE_DIRECTORY}/state.json --backup-state-file /var/lib/broker-backup/state.json
+# The unit's own name in the journal, not "sh" (#160).
+SyslogIdentifier=%N

@@ -14,7 +14,8 @@ Type=oneshot
 DynamicUser=yes
 # The release scripts/deploy.sh last switched to (#22, #107). Its REVISION is
 # what this checks, read beside the src/ that `-m src.broker.drift` imports from
-# here (#105 CR 2): ExecStart= keeps that shape.
+# here (#105 CR 2): ExecStart= keeps that shape, with the python of the release
+# this resolved to (#160).
 WorkingDirectory=/srv/broker/live
 # Compiled at build, and the release is 555: no run writes bytecode.
 Environment=PYTHONDONTWRITEBYTECODE=1
@@ -50,4 +51,11 @@ ProtectSystem=strict
 ProtectHome=yes
 TemporaryFileSystem=/etc/broker:ro
 
-ExecStart=/srv/broker/live/.venv/bin/python -m src.broker.drift
+# Through sh, from the release WorkingDirectory= resolved at start, never
+# python through live: Python takes sys.prefix from the path it was started
+# by, so a run still going when the deploy moves live would import the next
+# release's packages (#160, skills#649). The command follows the script as its
+# $0 and $@, so systemd still parses it; exec keeps python the main PID.
+ExecStart=/bin/sh -c 'exec "$$(pwd -P)/.venv/bin/$$0" "$$@"' python -m src.broker.drift
+# The unit's own name in the journal, not "sh" (#160).
+SyslogIdentifier=%N

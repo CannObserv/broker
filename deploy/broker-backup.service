@@ -20,7 +20,8 @@ Group=broker-backup
 # one commit on origin/main with its own frozen venv. World-readable, REVISION
 # included. Resolved at each start; the build the run reports is that release's
 # REVISION, read beside the src/ that `-m src.broker.*` imports from here
-# (#105 CR 2): ExecStart= keeps that shape.
+# (#105 CR 2): ExecStart= keeps that shape, with the python of the release this
+# resolved to (#160).
 WorkingDirectory=/srv/broker/live
 
 # No EnvironmentFile= (#109). /etc/broker/backup.env is read by whichever backup
@@ -95,4 +96,12 @@ ExecStartPre=+-/usr/bin/install -p -m 0400 -o broker-backup -g broker-backup /va
 # --acl-passwords: the service users' digests ship beside each snapshot, as a
 # projection that refuses any plaintext line (CannObserv/broker#72). A digest is
 # not a credential; see src/broker/backup.py.
-ExecStart=/srv/broker/live/.venv/bin/python -m src.broker.backup --rdb ${RUNTIME_DIRECTORY}/dump.rdb --acl-passwords %d/acl-passwords --state-file ${STATE_DIRECTORY}/state.json
+# Through sh, from the release WorkingDirectory= resolved at start, never
+# python through live: Python takes sys.prefix from the path it was started
+# by, so a run still going when the deploy moves live would import the next
+# release's packages (#160, skills#649). The command follows the script as its
+# $0 and $@, so systemd still expands it as before; exec keeps python the main
+# PID.
+ExecStart=/bin/sh -c 'exec "$$(pwd -P)/.venv/bin/$$0" "$$@"' python -m src.broker.backup --rdb ${RUNTIME_DIRECTORY}/dump.rdb --acl-passwords %d/acl-passwords --state-file ${STATE_DIRECTORY}/state.json
+# The unit's own name in the journal, not "sh" (#160).
+SyslogIdentifier=%N

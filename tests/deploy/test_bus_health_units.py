@@ -25,6 +25,7 @@ from tests.deploy.conftest import (
     outcome_of,
     pretend_node,
     read_installed,
+    release_command,
     require_broker_node,
 )
 
@@ -151,10 +152,11 @@ def test_the_probe_runs_from_live() -> None:
 def test_the_probe_runs_the_release_venv_never_uv() -> None:
     """``uv run`` synced a venv every tick (#22 B2). The release's venv is
     frozen at build, so nothing resolves at start, and the arguments are the
-    ones the probe took before the switch."""
+    ones the probe took before the switch. The python is the release's
+    ``WorkingDirectory=`` resolved, never live's (#160)."""
     (exec_start,) = _directive(REPO_SERVICE.read_text(), "ExecStart")
-    argv = exec_start.split()
-    assert argv[:3] == [f"{LIVE}/.venv/bin/python", "-m", "src.broker.bus_health"], argv
+    argv = release_command(exec_start)
+    assert argv[:3] == ["python", "-m", "src.broker.bus_health"], argv
     assert argv[3:] == [
         "--state-file",
         "${STATE_DIRECTORY}/state.json",
@@ -172,7 +174,7 @@ def test_the_release_reports_the_build_the_unit_runs() -> None:
     verification."""
     assert REVISION_PATH.parent == _ROOT, "REVISION is read from the project root"
     (exec_start,) = _directive(REPO_SERVICE.read_text(), "ExecStart")
-    assert exec_start.split()[1:3] == ["-m", "src.broker.bus_health"]
+    assert release_command(exec_start)[1:3] == ["-m", "src.broker.bus_health"]
 
 
 def test_the_probe_writes_no_bytecode() -> None:

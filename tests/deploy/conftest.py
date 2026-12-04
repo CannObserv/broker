@@ -49,6 +49,7 @@ pins how it chooses.
 import hashlib
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -396,6 +397,19 @@ NODE_MARKERS = (
 #: The link ``scripts/deploy.sh`` switches, and the probe's ``WorkingDirectory=``
 #: (#22, #107): the unit's tests read it as the unit's text, the node's as a path.
 LIVE = Path("/srv/broker/live")
+
+#: How each oneshot starts (#160): deploying-releases' ``oneshot.tmpl`` form.
+#: ``sh`` execs the python of the release ``WorkingDirectory=`` resolved, never
+#: python through ``live``, with the command after it as ``$0`` and ``$@``.
+RELEASE_WRAPPER = ["/bin/sh", "-c", 'exec "$$(pwd -P)/.venv/bin/$$0" "$$@"']
+
+
+def release_command(exec_start: str) -> list[str]:
+    """The command an ``ExecStart=`` runs through ``RELEASE_WRAPPER``: its argv
+    after the wrapper's three words, ``python`` first, exactly as before #160."""
+    argv = shlex.split(exec_start)
+    assert argv[:3] == RELEASE_WRAPPER, argv
+    return argv[3:]
 
 
 def on_broker_node() -> bool:

@@ -25,6 +25,7 @@ from tests.deploy.conftest import (
     outcome_of,
     pretend_node,
     read_installed,
+    release_command,
     require_broker_node,
 )
 
@@ -208,10 +209,11 @@ def test_the_backup_runs_the_release_venv_never_uv() -> None:
     """``uv run`` wants a writable cache and may sync the environment, both of
     which the sandbox refuses. The release's venv is frozen at build, and the
     arguments are the ones the backup took before the switch. ``-m`` from
-    ``WorkingDirectory=`` is what reads the release's ``REVISION`` (#105 CR 2)."""
+    ``WorkingDirectory=`` is what reads the release's ``REVISION`` (#105 CR 2),
+    and the python is the release that resolved to, never live's (#160)."""
     (exec_start,) = _directive(REPO_SERVICE.read_text(), "ExecStart")
-    argv = exec_start.split()
-    assert argv[:3] == [f"{LIVE}/.venv/bin/python", "-m", "src.broker.backup"], argv
+    argv = release_command(exec_start)
+    assert argv[:3] == ["python", "-m", "src.broker.backup"], argv
     assert argv[3:] == [
         "--rdb",
         "${RUNTIME_DIRECTORY}/dump.rdb",
