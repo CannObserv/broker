@@ -23,6 +23,11 @@ The rest are pure parses of the file, run everywhere:
   ranges the 24 ``HH:00-HH:07`` lines recorded (gregoryfoster/skills#384).
 - **Redis depends on tailscaled** for the tailnet address it binds. ``depends``
   stops and holds nothing, so the ``tailscale`` hold stays beside it (#91).
+- **One health line resolves the public names this node needs** (#159): GCS
+  and its token exchange for the backup, GitHub for drift and deploys, and the
+  co-pypi index, read from where each is configured. Every other health line
+  goes over loopback or the tailnet, so a tailscaled start that keeps no
+  upstream leaves them green (CannObserv/provisioner#250).
 - **The callers are the public participants.** Adding a participant means a
   line here; the private one is told by hand, and its name stays out of this
   public repo (gregoryfoster/skills#350).
@@ -30,9 +35,12 @@ The rest are pure parses of the file, run everywhere:
 
 from __future__ import annotations
 
+import ast
 import json
 import subprocess
+import tomllib
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -40,6 +48,7 @@ from tests.deploy.conftest import on_broker_node
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOB = REPO_ROOT / ".skills" / "patching-hosts"
+DRIFT = REPO_ROOT / "src" / "broker" / "drift.py"
 READ_KNOB = REPO_ROOT / "skills" / "patching-hosts" / "scripts" / "read-knob.sh"
 
 PUBLIC_CALLERS = {
@@ -123,6 +132,37 @@ def test_the_backup_minutes_are_one_quiet_line() -> None:
 def test_redis_depends_on_tailscaled_which_stays_held() -> None:
     assert _named("depends") == [["valkey-server", "tailscaled"]]
     assert ["tailscale", "tailscale"] in _named("hold")
+
+
+def _public_names() -> set[str]:
+    """Each public name a job on this node resolves. GCS and its token endpoint
+    are google-cloud-storage's and google-auth's defaults (the backup, and
+    ``scripts/co_pypi_token.py``'s exchange), so they are spelled here. Drift's
+    base is read from its source: the suite's autouse fixture points the
+    attribute at nowhere (``tests/conftest.py``)."""
+    (github_api,) = [
+        node.value.value
+        for node in ast.parse(DRIFT.read_text()).body
+        if isinstance(node, ast.Assign)
+        and [getattr(t, "id", None) for t in node.targets] == ["GITHUB_API"]
+    ]
+    indexes = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["tool"]["uv"]["index"]
+    (co_pypi,) = [urlparse(i["url"]).hostname for i in indexes if i["name"] == "co-pypi"]
+    return {
+        "storage.googleapis.com",
+        "oauth2.googleapis.com",
+        urlparse(github_api).hostname,
+        "github.com",
+        co_pypi,
+    }
+
+
+def test_one_health_line_resolves_the_public_names_this_node_needs() -> None:
+    """``getent hosts`` exits 2 when any name fails, and makes no request, so
+    the line is safe at any time (the skill's knob.md, ``health``)."""
+    lines = [words[2:] for words in _named("health") if words[:2] == ["getent", "hosts"]]
+    assert len(lines) == 1, f"one getent hosts health line, not {lines}"
+    assert set(lines[0]) == _public_names()
 
 
 def test_the_callers_are_the_public_participants() -> None:
