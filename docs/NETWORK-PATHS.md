@@ -8,6 +8,7 @@ first (CannObserv/broker#14 review, finding 8), the participant table on
 2026-10-07.
 How each rides out a broker outage came from
 [RESTART-WINDOW.md](RESTART-WINDOW.md) on 2026-10-15, for the same reason.
+This node's own public DNS, which rides on tailscaled, is here too (#159).
 
 ## Participants, hosts and paths
 
