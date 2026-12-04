@@ -196,3 +196,16 @@ docs/NETWORK-PATHS.md :: A planned restart window ([RESTART-WINDOW.md](RESTART-W
 # #139 curation (2026-11-10): the groups-are-probed narrative moved out of AGENTS.md's
 # first rule; the rule it cites still says this, so the back-reference holds.
 docs/UNDELIVERED-CONSUMERS.md :: ([AGENTS.md](../AGENTS.md), *Rules*: nothing trims them, and this repo owns no cap). Their
+
+# --- 2026-12-04 #158: STREAMS.md's enforcement paragraph to deploy/README.md --
+# Re-judged with --file docs/STREAMS.md: each points at the table, a column of
+# it, or records an earlier move out of STREAMS.md. None points at the moved
+# paragraph, which only deploy/README.md and STREAMS.md's pointer name.
+docs/CONSUMER-REGISTRATIONS.md :: Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
+docs/CONSUMER-REGISTRATIONS.md :: [STREAMS.md](STREAMS.md) row is a stream it operates for someone else.
+docs/DLQ-DRAINING.md :: `XTRIM` stays granted for the retention trims in the [STREAMS.md](STREAMS.md) table.
+docs/MEMORY-PROTECTION.md :: [STREAMS.md](STREAMS.md), moved here when that file passed its context budget
+docs/MEMORY-PROTECTION.md :: Moved out of [STREAMS.md](STREAMS.md), whose rows say **No retention cap**, when
+docs/NETWORK-PATHS.md :: Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
+docs/RESTART-WINDOW.md :: # Every grouped stream: twelve groups on eleven (docs/STREAMS.md); a test pins it.
+docs/UNDELIVERED-CONSUMERS.md :: The legend for [STREAMS.md](STREAMS.md)'s `Health primitive` column, moved here
