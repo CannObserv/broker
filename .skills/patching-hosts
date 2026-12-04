@@ -74,6 +74,13 @@ health ss -Hltn 'sport = :6379' | grep -q '100\.97\.91\.19:6379'
 # The probe's last tick is recent and clean. 12 min: OnUnitActiveSec=10min,
 # and the widest gap measured over two days was 660 s. A stale last line fails.
 health journalctl -u broker-bus-health.service --since -12min -o cat --no-pager | grep '"Bus health summary"' | tail -n 1 | grep -q '"finding_count": 0'
+# Public DNS, by name: the three lines above go over loopback or the tailnet,
+# so a tailscaled start that keeps no upstream leaves them green, and the
+# backup's failure reaches the summary only at its next hourly run (#159,
+# CannObserv/provisioner#250). GCS and its token exchange (the backup, the
+# co-pypi token), GitHub's API (drift) and site (deploys), the co-pypi index.
+# getent makes no request, and exits 2 if any name fails.
+health getent hosts storage.googleapis.com oauth2.googleapis.com api.github.com github.com us-west1-python.pkg.dev
 
 # No inflight line: nothing a non-root command can read sees a consumer
 # mid-batch. Every consumer runs on its own host, and pending counts need
