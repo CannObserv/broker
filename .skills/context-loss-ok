@@ -271,3 +271,8 @@ docs/BUS-HEALTH.md :: tighten :: nobody did. `XTRIM` stays granted for the reten
 docs/BUS-HEALTH.md :: tighten :: the per-queue drain grants (CannObserv/broker#12) made worth having;
 # CR 12: the index line lost a clause the Rules line still carries (`requirepass` nobody's).
 AGENTS.md :: tighten :: - [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - `acladmin`/`brokeradmin` as encrypted credentials: mint, rotate, what it does not protect; `requirepass` nobody's; *Loading the helpers*, the one recipe for `cred`/`rcli` (#132)
+
+# @run base=cdfac4b file=docs/STREAMS.md
+# 2026-12-04 #158 CR 1: the enforcement paragraph moved to deploy/README.md,
+# where "a row changed here" would name the runbook, not the inventory.
+docs/STREAMS.md :: retarget :: phrase and asks redis to prove both halves, so a row changed here without the

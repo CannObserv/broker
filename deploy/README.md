@@ -170,7 +170,7 @@ consumes and its own queue. The other three services' reads are selectors of
 their own, on the streams each owner named; the three groupless tails
 (`info.watch-status`, `info.registry`, `content.fetch-policy`) are reads, not
 group commands. `tests/deploy/test_redis_acl.py` parses this column and that
-phrase and asks redis to prove both halves, so a row changed here without the
+phrase and asks redis to prove both halves, so a row changed in STREAMS.md without the
 grant following fails a test rather than degrading a service quietly.
 
 **Credentials never reach a command line.** `REDISCLI_AUTH` is the whole of it:
