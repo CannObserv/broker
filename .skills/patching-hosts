@@ -79,7 +79,7 @@ health journalctl -u broker-bus-health.service --since -12min -o cat --no-pager 
 # backup's failure reaches the summary only at its next hourly run (#159,
 # CannObserv/provisioner#250). GCS and its token exchange (the backup, the
 # co-pypi token), GitHub's API (drift) and site (deploys), the co-pypi index.
-# getent makes no request, and exits 2 if any name fails.
+# getent sends DNS lookups only and writes nothing; it exits 2 if any name fails.
 health getent hosts storage.googleapis.com oauth2.googleapis.com api.github.com github.com us-west1-python.pkg.dev
 
 # No inflight line: nothing a non-root command can read sees a consumer
