@@ -195,8 +195,9 @@ openresolv and keeps no upstream**: every public name SERVFAILs, tailnet names
 keep resolving (CannObserv/power-map#944, at a boot, 2026-12-02;
 CannObserv/provisioner#250).
 
-**The bus would not notice.** Every participant names this broker by its
-tailnet name. What fails here is the hourly backup (`storage.googleapis.com`,
+**The bus would not notice.** Each participant resolves this broker on its own
+host and reaches it over the tailnet; this node's resolver serves only its own
+jobs. What fails here is the hourly backup (`storage.googleapis.com`,
 and `oauth2.googleapis.com` for its key), drift (`api.github.com`), and a deploy
 (`github.com`, the co-pypi index). The knob's `getent hosts` health line names
 all five. Without it a patching run's post-boot checks pass, since every other
