@@ -183,6 +183,63 @@ refused the restarts. **A `user=` missing after the broker is back means check
 that unit now, whatever the outage length** - waiting is how that one took an
 hour to find.
 
+## Public DNS through tailscaled
+
+This node runs MagicDNS in direct mode (`CorpDNS` true): tailscaled owns
+`/etc/resolv.conf` and forwards public names to the upstream it read at start,
+`nameserver 169.254.169.254` from `/etc/resolv.pre-tailscale-backup.conf`.
+`systemd-resolved` is installed and masked, and its package ships
+`/usr/sbin/resolvconf -> ../bin/resolvectl`. **A tailscaled start that finds
+its own `resolv.conf` in place and that shim on `PATH` reads the shim as
+openresolv and keeps no upstream**: every public name SERVFAILs, tailnet names
+keep resolving (CannObserv/power-map#944, at a boot, 2026-12-02;
+CannObserv/provisioner#250).
+
+**The bus would not notice.** Every participant names this broker by its
+tailnet name. What fails here is the hourly backup (`storage.googleapis.com`,
+and `oauth2.googleapis.com` for its key), drift (`api.github.com`), and a deploy
+(`github.com`, the co-pypi index). The knob's `getent hosts` health line names
+all five. Without it a patching run's post-boot checks pass, since every other
+line goes over loopback or the tailnet. Only the probe's `backup` finding sees
+the failure, after the next hourly run.
+
+**A clean restart is safe, a boot may not be.** `ExecStopPost=tailscaled
+--cleanup` puts the backup back before the next start, so a restart never finds
+its own file. A boot that followed no clean stop does, and that is the armed
+state. Keep `systemd-resolved` masked and the backup file in place.
+
+**Diverted 2026-12-04T05:51:11Z** (#159, on the operator's go): tailnet names
+down 05:51:11.15Z to 13.04Z, public names never failed, every `CLIENT LIST`
+`age=` carried over, `ACL LOG` 0 throughout. `tests/deploy/test_resolvconf_shim.py`
+fails while a `resolvconf` on tailscaled's `PATH` is the shim, or while the
+package is installed undiverted. Until provisioner#250's standard (sensor, image
+bake) lands, the interim form is:
+
+```bash
+# apply
+sudo dpkg-divert --local --rename --divert /usr/sbin/resolvconf.disabled-by-cannobserv --add /usr/sbin/resolvconf
+sudo systemctl restart tailscaled
+# revert: --rename is required; --remove alone on dpkg 1.22.6 leaves the shim missing (CannObserv/notifier#190)
+sudo dpkg-divert --local --rename --remove /usr/sbin/resolvconf
+sudo systemctl restart tailscaled
+```
+
+Triage, with its signature:
+
+```bash
+tailscale debug prefs | grep CorpDNS                # false: tailscaled leaves DNS alone
+dpkg-divert --truename /usr/sbin/resolvconf         # itself: not diverted
+journalctl -u tailscaled -b | grep 'dns: \['        # healthy: rc=unknown ret=direct, or rc=resolvconf resolvconf=no
+                                                    # failing: resolvconf=openresolv
+journalctl -u tailscaled -b | grep 'health(warnable=dns-read-os-config-failed)'
+getent hosts storage.googleapis.com status          # public fails, tailnet answers: this failure
+```
+
+`dpkg -S /usr/sbin/resolvconf` still prints `systemd-resolved: ...` after the
+diversion, so it can't tell you whether the node is mitigated. `tailscale status
+--json`'s `.Health` holds messages, never the warnable code, so grep the journal
+for it.
+
 ## No test traffic on this broker
 
 Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
