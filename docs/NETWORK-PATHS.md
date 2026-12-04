@@ -206,8 +206,9 @@ the failure, after the next hourly run.
 
 **A clean restart is safe, a boot may not be.** `ExecStopPost=tailscaled
 --cleanup` puts the backup back before the next start, so a restart never finds
-its own file. A boot that followed no clean stop does, and that is the armed
-state. Keep `systemd-resolved` masked and the backup file in place.
+its own file. A boot that followed no clean stop would, which is the likely
+path at power-map's boot but unconfirmed (CannObserv/provisioner#250): treat
+every boot as exposed until the shim is diverted. Keep `systemd-resolved` masked and the backup file in place.
 
 **Diverted 2026-12-04T05:51:11Z** (#159, on the operator's go): tailnet names
 down 05:51:11.15Z to 13.04Z, public names never failed, every `CLIENT LIST`
