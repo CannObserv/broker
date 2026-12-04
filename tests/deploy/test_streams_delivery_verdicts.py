@@ -21,8 +21,16 @@ DELIVERY_HEADER = "Producer durability under OOM"
 
 
 def delivery_cells() -> dict[str, str]:
-    """``stream -> its Producer durability under OOM cell``, by the header's position."""
-    header = next(line for line in STREAMS_MD.read_text().splitlines() if DELIVERY_HEADER in line)
+    """``stream -> its Producer durability under OOM cell``, by the header's position.
+
+    The header is the table's own row, not the first line naming the column: prose
+    above the table may name it too, as ``docs/MEMORY-PROTECTION.md`` does.
+    """
+    header = next(
+        line
+        for line in STREAMS_MD.read_text().splitlines()
+        if line.startswith("| Stream |") and DELIVERY_HEADER in line
+    )
     column = [c.strip() for c in header.strip().strip("|").split("|")].index(DELIVERY_HEADER)
     return {topic: cells[column] for topic, cells in inventory_rows().items()}
 
