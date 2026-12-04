@@ -406,7 +406,9 @@ RELEASE_WRAPPER = ["/bin/sh", "-c", 'exec "$$(pwd -P)/.venv/bin/$$0" "$$@"']
 
 def release_command(exec_start: str) -> list[str]:
     """The command an ``ExecStart=`` runs through ``RELEASE_WRAPPER``: its argv
-    after the wrapper's three words, ``python`` first, exactly as before #160."""
+    after the wrapper's three words. ``python`` is a name the wrapper resolves
+    in the release's venv, where the line before #160 named live's path; every
+    argument after it is that line's."""
     argv = shlex.split(exec_start)
     assert argv[:3] == RELEASE_WRAPPER, argv
     return argv[3:]
