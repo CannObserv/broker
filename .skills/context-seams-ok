@@ -57,7 +57,6 @@ docs/RESTART-WINDOW.md :: the `nopass` trap ([ACL-CUTOVER.md](ACL-CUTOVER.md))
 docs/RECOVERY.md :: the incident in `docs/RESTART-WINDOW.md` was
 docs/SKILLS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md), never a ship step.
 deploy/redis.conf.broker :: docs/RESTART-WINDOW.md step 1a-bis is the runbook
-tests/deploy/test_redis_acl.py :: That sequence is recorded in docs/RESTART-WINDOW.md
 
 # 2026-09-18 curation. The Code Exploration Policy block did NOT move in this
 # run - it is still the `## Code Exploration Policy` section of AGENTS.md, where

@@ -3,7 +3,9 @@
 The record behind [RESTART-WINDOW.md](../RESTART-WINDOW.md): the first window,
 what it was for and how it ran. Moved out of the runbook in
 CannObserv/broker#162 to keep it inside its context budget. History: nothing
-here is a step to run.
+here is a step to run. Step numbers are the runbook's (1a to 1d) and
+[ACL-CUTOVER.md](../ACL-CUTOVER.md)'s (2 to 4); "this runbook" below is
+RESTART-WINDOW.md as it stood then.
 
 ## The first window, 2026-09-10
 

@@ -47,9 +47,10 @@ everything that needs one, and nothing that does not.
 | **Reversible** | yes, at every step |
 | **Data touched** | none by steps 1b to 1d and 2 to 4. Step 1a-bis rewrites the AOF and discards its history, deliberately, after a fresh snapshot has been shipped off-node |
 
-`maxmemory` is live-settable and never needs a window; why, and what the
-first window's two directives closed:
-[archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md#what-the-window-is-for).
+`maxmemory` is live-settable and never needs a window; changing it stays a
+joint decision with archiver (*the OOM seam*). Why, and what the first window's
+two directives closed for R4 (*a test credential cannot reach production topic
+names*): [archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md#what-the-window-is-for).
 
 ---
 
