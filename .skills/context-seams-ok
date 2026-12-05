@@ -6,6 +6,13 @@
 # "matched nothing" is usually sweeping a different target, not finding
 # them stale. Prune only what you have re-judged against its own target.
 
+# 2026-12-05 #162: 9 entries pruned whose acknowledged line is gone from its
+# file (checked by substring), and which matched nothing on any of 19 sweeps
+# (--base a326931, --file AGENTS.md and each docs/*.md). Two more matched nothing
+# everywhere but their lines are present, so they stay: a sweep whose interval
+# moves their title can still raise them. #158's 51 came from one STREAMS.md
+# sweep; 40 of those match on another target. History: git log -p.
+
 # --- the policy file (AGENTS.md has not moved) --------------------------------
 docs/SKILLS.md :: (`AGENTS.md` and the docs it links)
 docs/SKILLS.md :: | `curating-context` | curate context, context budget, trim AGENTS.md |
@@ -20,7 +27,6 @@ docs/BUS-HEALTH.md :: Note the *permanently* in `content.fetch-policy`'s STREAMS
 docs/BUS-HEALTH.md :: What the bus-health probe watches, the per-stream contracts
 docs/BUS-HEALTH.md :: (badge + journald line) and the bus-health probe
 # Non-stream keys stayed in STREAMS.md.
-docs/RECOVERY.md :: [STREAMS.md](STREAMS.md), *Non-stream keys on `db0`*.
 # Source pointing at STREAMS.md content that stayed: the inventory rows, the
 # content.replicate no-trim carve-out, non-stream keys. (Who drains a DLQ left for
 # DLQ-DRAINING.md on 2026-09-29; its four source pointers were repointed, not acked.)
@@ -67,7 +73,6 @@ docs/SOCRATICODE.md :: `AGENTS.md` block should be on its degraded variant
 # incident record left. So each reference below still points at content that is
 # where it says it is. The one that did not - RECOVERY.md's pointer at *Risk:
 # the tailnet relay* - was repointed at NETWORK-PATHS.md rather than acked.
-docs/ACL-CUTOVER.md :: in [STREAMS.md](STREAMS.md), *Participants, hosts and paths*
 docs/SOCRATICODE.md :: - `docs/STREAMS.md` claims who produces, consumes and drains each stream
 .socraticodecontextartifacts.json :: "path": "./docs/STREAMS.md"
 .socraticodecontextartifacts.json :: "path": "./docs/RESTART-WINDOW.md"
@@ -77,12 +82,9 @@ tests/deploy/test_redis_acl.py :: The sharpest case is `content.replicate`, whos
 tests/deploy/test_redis_acl.py :: delivered and orphans the PEL entries naming them, so ../docs/STREAMS.md
 tests/deploy/test_redis_acl.py :: them. ../docs/STREAMS.md says it is never trimmed, and archiver's drain loop
 tests/deploy/test_memory_protection.py :: all of it under copy-on-write, the worst case ``docs/RESTART-WINDOW.md``
-docs/RECOVERY.md :: have no established bound (`docs/RESTART-WINDOW.md`, *Step 1d*)
 # The new docs' own provenance lines - a demotion naming where it came from.
 docs/CONSUMER-REGISTRATIONS.md :: [STREAMS.md](STREAMS.md); what the probe watches on them is
 docs/CONSUMER-REGISTRATIONS.md :: [BUS-HEALTH.md](BUS-HEALTH.md). Moved out of STREAMS.md when it ran past the
-docs/NETWORK-PATHS.md :: [STREAMS.md](STREAMS.md), *Participants, hosts and paths* - this is the
-docs/NETWORK-PATHS.md :: measurement half of that section, moved out when STREAMS.md ran past the
 docs/NETWORK-PATHS.md :: exact position with nothing pending ([RESTART-WINDOW.md](RESTART-WINDOW.md))
 docs/INCIDENT-2026-09-10.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md). Moved out of it when that file ran
 
@@ -105,7 +107,6 @@ docs/UNDELIVERED-CONSUMERS.md :: Moved out of BUS-HEALTH.md on 2026-09-22, when 
 # STREAMS.md: the monitoring sentence after its noeviction clause was repointed,
 # and the two LWW rows naming *The one cap that is read, not mirrored*.
 docs/STREAMS.md :: what* - is [BUS-HEALTH.md](BUS-HEALTH.md). The `noeviction` contract is
-docs/STREAMS.md :: | `content.fetch-policy` | Watcher → Replicator workers
 docs/STREAMS.md :: | `info.watch-status` | Watcher → **Archiver**
 # The index entry for the doc itself, which did not move.
 .socraticodecontextartifacts.json :: "path": "./docs/BUS-HEALTH.md",
@@ -129,12 +130,10 @@ docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md) read out of the 
 docs/BUS-HEALTH.md :: and who drains its DLQ is [STREAMS.md](STREAMS.md)
 docs/BUS-HEALTH.md :: the `DLQ (writer / drainer)` column of [STREAMS.md](STREAMS.md), the rule in
 docs/BUS-HEALTH.md :: retention. [STREAMS.md](STREAMS.md) marks each row
-docs/BUS-HEALTH.md :: `XTRIM` stays granted for the retention trims in the [STREAMS.md](STREAMS.md) table;
 docs/DLQ-DRAINING.md :: procedure that empties one. Split out of [STREAMS.md](STREAMS.md), whose table
 docs/DLQ-DRAINING.md :: the `DLQ` column of [STREAMS.md](STREAMS.md) names it per stream.
 docs/DLQ-DRAINING.md :: column of [STREAMS.md](STREAMS.md), so an unowned queue reads as a blank cell
 docs/DLQ-DRAINING.md :: column in [STREAMS.md](STREAMS.md)), and **dumps the entries
-docs/DLQ-DRAINING.md :: Four rows of [STREAMS.md](STREAMS.md) say **Never XTRIMmed**
 docs/MEMORY-PROTECTION.md :: `Producer durability under OOM` column of [STREAMS.md](STREAMS.md).
 docs/UNDELIVERED-CONSUMERS.md :: is [STREAMS.md](STREAMS.md).
 deploy/redis-acl.conf :: # row of ../docs/STREAMS.md.
@@ -175,7 +174,6 @@ docs/NON-STREAM-KEYS.md :: STREAMS.md had no row for anything that is not a stre
 # commands stayed, so these point at what is still there
 docs/ACL-CUTOVER.md :: the `cred` and `rcli` helpers defined at the top of RESTART-WINDOW.md; `rcli` takes
 docs/DLQ-DRAINING.md :: # `cred` and `rcli` as defined at the top of RESTART-WINDOW.md - the operator,
-docs/NODE-CREDENTIALS.md :: render. Root decrypts on demand - `cred` at the top of [RESTART-WINDOW.md](RESTART-WINDOW.md) - with
 docs/NETWORK-PATHS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md) on 2026-10-15, for the same reason.
 deploy/needrestart.conf.d/broker.conf :: # Restarts on this node belong to docs/RESTART-WINDOW.md.
 deploy/redis-acl.conf :: # (`rcli` in ../docs/RESTART-WINDOW.md) - unattended, with no operator prompt.
@@ -209,3 +207,13 @@ docs/MEMORY-PROTECTION.md :: Moved out of [STREAMS.md](STREAMS.md), whose rows s
 docs/NETWORK-PATHS.md :: Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
 docs/RESTART-WINDOW.md :: # Every grouped stream: twelve groups on eleven (docs/STREAMS.md); a test pins it.
 docs/UNDELIVERED-CONSUMERS.md :: The legend for [STREAMS.md](STREAMS.md)'s `Health primitive` column, moved here
+
+# @run base=a32693153967 file=docs/RESTART-WINDOW.md
+# 2026-12-05 #162: the first window's history left for docs/archive/; each of
+# these names what stayed - the helpers, step 1d, the restart rule, the file.
+docs/NODE-CREDENTIALS.md :: Each runbook that needs them carries its own copy - RESTART-WINDOW.md,
+docs/RECOVERY.md :: # The server's own log is the file, not the journal (docs/RESTART-WINDOW.md, 1d).
+scripts/deploy.sh :: "(docs/RESTART-WINDOW.md), and tests/deploy compares it with the node"
+tests/deploy/test_node_engine.py :: assert {"docs/RESTART-WINDOW.md", "docs/RECOVERY.md", "deploy/README.md"} <= runbooks
+tests/deploy/test_runbook_helpers.py :: "docs/RESTART-WINDOW.md": 1,
+# @run end
