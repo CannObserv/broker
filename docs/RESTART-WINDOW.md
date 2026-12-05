@@ -7,18 +7,8 @@ enabled.
 The cutover's own steps - the passwords, the dry run, steps 2 to 4 and the
 `nopass` trap - are [ACL-CUTOVER.md](ACL-CUTOVER.md).
 
-> **Status, 2026-09-10.** The `aclfile` half of the window ran at 00:46 UTC,
-> steps 2 and 3 followed rolling, and **step 4 retired the shared password at
-> 14:18 UTC**, and **`databases 1` landed at 20:10 UTC**. Both halves of R4 are
-> closed and this runbook is now a record rather than a plan. It is kept because
-> the next cluster needs the shape, and because step 1a-bis is the one nobody
-> should rediscover.
->
-> The order that worked, all in one window with `default` re-enabled for it:
-> `SAVE`, ship a backup off-node, `BGREWRITEAOF` and verify the base number
-> advanced, add the directive to both files, restart, verify against a
-> before-snapshot, `default off`. Zero `DB index is out of range` on the
-> restart, every group at its position, 2 seconds of downtime.
+> History - the first window (2026-09-10), what it was for and the order
+> that worked: [archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md).
 >
 > `default` was the identity of the first window. Since CannObserv/broker#52
 > it is a tombstone - `off`, a password nobody holds, and no grant but the
@@ -50,11 +40,6 @@ Restarting `valkey-server` on `co-broker` disconnects every participant, so
 it is a cohort-wide event rather than a maintenance detail. This window carries
 everything that needs one, and nothing that does not.
 
-**The window itself changes nothing for any service.** Every URL still says
-`default:` when it ends, and `default` still has the same password. That is
-deliberate: it puts the risky, reversible work *outside* the window, where it can
-be done one service at a time with a rollback after each.
-
 | | |
 |---|---|
 | **Expected downtime** | under a minute - one `systemctl restart`; measured 2026-10-13 (broker#67): ~0.5 s for a restart, ~10.6 s for a VM reboot |
@@ -62,28 +47,9 @@ be done one service at a time with a rollback after each.
 | **Reversible** | yes, at every step |
 | **Data touched** | none by steps 1b to 1d and 2 to 4. Step 1a-bis rewrites the AOF and discards its history, deliberately, after a fresh snapshot has been shipped off-node |
 
----
-
-## What the window is for
-
-Two directives, on two different axes of the same problem (R4: *a test credential
-cannot reach production topic names*).
-
-| Directive | Closes | Why it needs a restart |
-|---|---|---|
-| `databases 1` | the database-index axis - `SELECT 15` fails outright, so a repointed `REPLICATOR_TEST_REDIS_URL` has nowhere to land | `databases` is startup-only |
-| `aclfile /etc/valkey/users.acl` | the topic-name axis - a `citest` credential that could not **name** a production topic; since CannObserv/broker#53, no test credential at all | `aclfile` is an **immutable** config; `CONFIG SET aclfile` fails |
-
-Redis ACLs cannot partition by database index at all, which is why neither
-substitutes for the other. Doing them together means R4 closes in one event.
-
-Also requiring no change in a window: **`maxmemory` stays at 512 MB.** It was
-re-derived with archiver on 2026-09-24 for the 8 GB node
-(CannObserv/archiver#231). The reasoning is in `deploy/redis.conf.broker`, beside
-the directive: the capped streams need ~92 MB, and the rest of the cap is runway
-for the five streams nothing trims (broker#60). It is live-settable via
-`CONFIG SET` anyway, so it never needs a window, and changing it stays a joint
-decision with archiver (*the OOM seam*).
+`maxmemory` is live-settable and never needs a window; why, and what the
+first window's two directives closed:
+[archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md#what-the-window-is-for).
 
 ---
 
