@@ -149,9 +149,12 @@ them is enforced by a test:
 The path only selects which collection to query; no source is read from it. A
 real clone there would carry the sibling's own config, which drifts if that repo
 renames its project, and would invite a second host into indexing a project that
-already has one. Today only notifier has adopted, so the other three resolve but
-contribute nothing - the health hook reports resolution, never whether a linked
-collection was ever indexed.
+already has one. All four have adopted: each collection is populated
+(`codebase_list_projects`, 2026-12-05). An empty one would not pass silently.
+Wherever its server checks run, the health hook reports a link whose
+`codebase_<id>` collection is missing or empty, or that is a full checkout
+where a stub would do (gregoryfoster/skills#573). CannObserv/index#38's
+store-side check reports a declared link whose collection is empty.
 
 **One host per `projectId` (notifier#57 D11).** `codebase_broker` is written
 from this VM only. The lock is host-local, so a shared store has nothing to stop
