@@ -276,3 +276,18 @@ AGENTS.md :: tighten :: - [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) -
 # 2026-12-04 #158 CR 1: the enforcement paragraph moved to deploy/README.md,
 # where "a row changed here" would name the runbook, not the inventory.
 docs/STREAMS.md :: retarget :: phrase and asks redis to prove both halves, so a row changed here without the
+
+# @run base=a32693153967 file=AGENTS.md
+# 2026-12-05 #162: Layout's tests/deploy/ line names #157-#160's four topics,
+# paid for in Related: its two README *Provenance* pointers fold into one, #52's
+# bullet moves verbatim into README *Provenance* (beside #72's), and the
+# archiver#193 bullet goes - D6 is the Overview's, R5 the OOM-seam rule's;
+# --claims shows no atom dropped.
+AGENTS.md :: tighten :: guard (#132), deploy.sh and the live release
+AGENTS.md :: tighten :: after it on the grants and reads (#14, #29, #34, #59, #41, #43, #78):
+AGENTS.md :: tighten :: [README.md](README.md), *Provenance*.
+AGENTS.md :: tighten :: - The history of #62, #64 (`content.persist` live 2026-10-01, #76), #75, #53,
+AGENTS.md :: tighten :: #93 and archiver#251: [README.md](README.md),
+AGENTS.md :: tighten :: *Provenance*.
+AGENTS.md :: tighten :: - CannObserv/archiver#193 - D6 (why this repo exists), R5 (the OOM seam)
+# @run end

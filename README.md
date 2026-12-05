@@ -146,6 +146,9 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   guarded by `tests/deploy/test_runbook_credentials.py`) and #46 (the `default`
   credential rotated). Neither is a tracked-file change; both live files are
   templated and the value is `NOT_COMPARED` in `tests/deploy/test_live_*.py`.
+- CannObserv/broker#52 - operator credentials off disk, no prompt,
+  2026-09-29; what it leaves open: `docs/NODE-CREDENTIALS.md`. #72 (the ACL
+  digests shipped with each backup) closed the same day.
 - CannObserv/broker#72 - the service users' ACL digests ship with every
   backup, 2026-09-29, so a rebuilt node re-admits each service without a new
   password. A plaintext line fails the run, the node users are minted fresh

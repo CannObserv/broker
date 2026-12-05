@@ -161,7 +161,9 @@ tests/           mirrors src/; tests/deploy/ asserts installed artifacts match d
                  skills (#63), pytest's conftest reach (#73) and tmp retention
                  (#126), the lock audit (#86), CI pins (#88), Dependabot (#90),
                  runbook loops (#98), the helpers' copies and the rotation's
-                 guard (#132), deploy.sh and the live release
+                 guard (#132), STREAMS.md's target markers (#157) and delivery
+                 verdicts (#158), no resolvconf shim (#159), no unit starting
+                 python through live (#160), deploy.sh and the live release
 ```
 
 ## Agent Skills
@@ -177,16 +179,10 @@ appending a context measurement - pull before pushing. Review is the
 ## Related
 
 - CannObserv/broker#1 - the relocation epic, closed 2026-09-15. What landed
-  after it on the grants and reads (#14, #29, #34, #59, #41, #43, #78):
-  [README.md](README.md), *Provenance*.
-- The history of #62, #64 (`content.persist` live 2026-10-01, #76), #75, #53,
-  #93 and archiver#251: [README.md](README.md),
-  *Provenance*.
-- CannObserv/broker#52 - operator credentials off disk, no prompt,
-  2026-09-29; what it leaves open: `docs/NODE-CREDENTIALS.md`. #72 (the ACL
-  digests shipped with each backup) closed the same day.
+  after it on the grants and reads (#14, #29, #34, #59, #41, #43, #78), and the
+  history of #62, #64 (`content.persist` live 2026-10-01, #76), #75, #52, #53,
+  #93 and archiver#251: [README.md](README.md), *Provenance*.
 - CannObserv/watcher#319 - the other end of #44's mirror: [docs/LWW-CAP.md](docs/LWW-CAP.md).
-- CannObserv/archiver#193 - D6 (why this repo exists), R5 (the OOM seam)
 
 ## Detail Docs
 
