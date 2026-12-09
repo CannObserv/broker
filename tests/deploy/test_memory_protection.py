@@ -212,9 +212,9 @@ def test_overcommit_is_enabled_as_redis_asks() -> None:
 def test_redis_protection_covers_the_cap_and_a_forks_copy_on_write() -> None:
     """Read from the tracked cap, so raising ``maxmemory`` without this fails here.
 
-    Twice the cap: a full dataset plus a background save or AOF rewrite dirtying
-    all of it under copy-on-write, the worst case ``docs/RESTART-WINDOW.md``
-    already sized ``maxmemory`` against.
+    Twice the cap - a full dataset plus a background save or AOF rewrite dirtying
+    all of it under copy-on-write - is the reason ``ENGINE_MEMORY``'s header
+    gives for its ``MemoryLow=``.
     """
     cap = parse_size(parse_directives(REPO_REDIS_CONF.read_text())["maxmemory"])
     assert memory_low(ENGINE_MEMORY) >= 2 * cap
