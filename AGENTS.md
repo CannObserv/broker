@@ -6,8 +6,8 @@ Sacrifice grammar for density. Lead with the answer or action.
 ## Project Overview
 
 Operational code for the Cannabis Observer **change-bus broker** - the Redis
-Streams instance archiver, watcher, and replicator publish to and consume from.
-Redis tuning, a WARN-only health probe, and the cluster stream inventory.
+Streams instance archiver, watcher, replicator, processor and provisioner use.
+Redis tuning, a WARN-only health probe, the cluster stream inventory.
 
 **No application logic, no data model, no HTTP surface.** Nothing here is
 imported by any service; services reach the broker over the network, by URL.

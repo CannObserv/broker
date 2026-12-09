@@ -3,7 +3,7 @@
 # The offline estimators prefer a file's own last exact measurement to the
 # repo-wide figure in .skills/context-token-ratio, falling back to it for a
 # file never counted exactly or since drifted far from the size recorded here.
-14030 5858 AGENTS.md
+14025 5858 AGENTS.md
 21879 8697 docs/ACL-CUTOVER.md
 23980 9824 docs/BUS-HEALTH.md
 12186 4964 docs/CI.md
