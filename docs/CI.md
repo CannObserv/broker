@@ -94,16 +94,17 @@ the bump's fault, so a red there is fixed on the CI side, not by taking the bump
 gh pr comment <N> --body "@dependabot rebase"   # only if main moved; wait for the force-push
 gh pr checks <N> --watch                        # green on the head that merges
 # the PR's head SHA is its tag's commit: check it as Pins, above
-gh pr merge <N> --merge                         # merge commits, #168's decision 5; or the button
+gh pr merge <N> --merge                         # #168's decision 5; or the button
 git -C ~/broker pull --ff-only                  # on main; deploy.sh runs from there
 ```
 
 The PR's commit already takes AGENTS.md's form (`chore: bump ...`). One PR
 at a time: once `main` moves, the next is behind it and needs `@dependabot
 rebase`, or *Update branch* where the repo allows it (Dependabot stops
-rebasing a PR after that). No unit runs `~/broker` since #108 (both run `/srv/broker/live`),
-but `scripts/deploy.sh` runs from it: never switch branches there. Nothing
-restarts and nothing deploys: an action bump touches `.github/` alone.
+rebasing a PR after that). No unit runs `~/broker` since #108 (both run
+`/srv/broker/live`), but `scripts/deploy.sh` runs from it: never switch
+branches there. Nothing restarts and nothing deploys: an action bump touches
+`.github/` alone.
 
 ## The local gate's attestation (#147)
 

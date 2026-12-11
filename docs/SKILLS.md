@@ -26,11 +26,12 @@ on `main` only, it fetches upstream and **commits the bump itself** - staging
 only `skills-vendor/` and `.skills/doctor.sh` (gregoryfoster/skills#293). Under
 the `pr` knob (*Merge mode*, below) that commit is built in a private index for
 **one PR from `skills/submodule-refresh`**, which later sessions update, never
-on or to `main`: this checkout stays on `main`'s pointer, so `~/broker` never sits
-ahead of `origin/main` on the hook's account: an unpushed bump is what stranded
-replicator's service (replicator#94). Its token is `.env`'s `GH_TOKEN`, read as
-data (gregoryfoster/skills#576). A refusal is reported once, not retried, and the
-hook exits 0, so a PR that never appears shows only in the log. It never pulls
+on or to `main`: this checkout stays on `main`'s pointer, so `~/broker` never
+sits ahead of `origin/main` on the hook's account: an unpushed bump is what
+stranded replicator's service (replicator#94). Its token is `.env`'s
+`GH_TOKEN`, read as data (gregoryfoster/skills#576). A refusal is reported
+once, not retried, and the hook exits 0, so a PR that never appears shows only
+in the log. It never pulls
 `main`, never force-pushes, and never blocks a session. Log:
 `.git/skills-update.log`.
 
@@ -60,10 +61,10 @@ gates and attests every push (`gate/local`), and refuses one from a tree that
 is dirty, has untracked files, or fails the gate. It reads the knob from the
 commit it pushes, never the work tree, so a branch that takes in a pointer bump
 (a rebase onto `main`) needs `git submodule update` before its push: a stale
-gitlink is dirt. The
-gate is the vendored `pre-ship.sh` (no `scripts/pre-ship.sh` here), which runs
-the whole suite with the node-only tests, but not shellcheck. The skills hook's
-PR doesn't go through `push.sh`, so its bump gets CI's full tier.
+gitlink is dirt. The gate is the vendored `pre-ship.sh` (no
+`scripts/pre-ship.sh` here), which runs the whole suite with the node-only
+tests, but not shellcheck. The skills hook's PR doesn't go through `push.sh`,
+so its bump gets CI's full tier.
 CI's and the deploy's halves: [CI.md](CI.md), *The local gate's attestation*.
 
 ## Merge mode (#168)
@@ -90,8 +91,9 @@ render together.
 `.github/workflows/context-cadence.yml` measures the agent-context surface
 (`AGENTS.md` and the docs it links) every Thursday at 15:51 UTC, a slot derived
 from the repo name to stagger the cohort. It appends one `baseline:scheduled`
-row to `.skills/context-metrics.jsonl`, pushes it to `context/weekly-measurement`
-and **opens or updates one PR** into `main` (#168).
+row to `.skills/context-metrics.jsonl`, pushes it to
+`context/weekly-measurement` and **opens or updates one PR** into `main`
+(#168).
 It measures and never curates; a budget warning in its run means someone runs
 `curate context` here. Dependabot moves its checkout pin, in a PR whose CI never
 runs it: [CI.md](CI.md), *Dependabot* (#150).
@@ -176,10 +178,10 @@ shipping variants.
 runs `/srv/broker/live` (#107-#110), so the skill's default "migrate, then
 `systemctl restart`" would restart nothing new. `.skills/deploy_command` is
 `setsid -w scripts/deploy.sh`, and with it Step 8 runs in the post-merge pass
-(*Merge mode*, above) and drops the migrate and restart rows. `run-deploy-command.sh` reads the knob in
-`~/broker`, but HEAD and `@{u}` in the caller's checkout: run it from `~/broker`
-after the merge and pull, never from a feature worktree (`deploy.sh` refuses a
-SHA not on `origin/main`). It appends the pushed SHA as `deploy.sh`'s `<ref>`,
+(*Merge mode*, above) and drops the migrate and restart rows.
+`run-deploy-command.sh` reads the knob in `~/broker`, but HEAD and `@{u}` in
+the caller's checkout: run it from `~/broker` after the merge and pull, never
+from a feature worktree (`deploy.sh` refuses a SHA not on `origin/main`). It appends the pushed SHA as `deploy.sh`'s `<ref>`,
 and `-w` keeps the deploy's exit code. The deploy can outlast a tool call, so
 run it in the background, with approval, and read `journalctl -t broker-deploy`
 for `live is on <sha12>` ([deploy/README.md](../deploy/README.md),
