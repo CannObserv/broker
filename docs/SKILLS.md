@@ -77,10 +77,11 @@ merge did not. With `.skills/deploy_command` set, an issue about what
 production runs gets `Refs #N` in the PR body, not `Closes`, and that pass
 closes it after the deploy exits 0.
 
-**The knob is read from `~/broker`'s work tree, never a commit.** Every
-reader (`merge-mode.sh`, the hook, `install-cadence.sh`) asks the primary
-checkout, so a branch that changes it still ships under `~/broker`'s value
-until it merges: that branch's PR pass follows `pr-mode.md` by hand.
+**Local readers ask `~/broker`'s work tree, never a commit.** `merge-mode.sh`,
+the hook and `install-cadence.sh` read the primary checkout, so a branch that
+changes the knob still ships under `~/broker`'s value until it merges: that
+branch's PR pass follows `pr-mode.md` by hand. The cadence job alone reads it
+as committed, on `main`.
 `tests/deploy/test_merge_mode_knob.py` pins the knob and the cadence's `pr`
 render together.
 
