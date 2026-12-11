@@ -1,0 +1,5 @@
+# How work reaches main: by pull request, merged on GitHub (#168,
+# gregoryfoster/skills#342). shipping-work ships in two passes; the skills
+# refresh hook and the weekly cadence each propose a PR. Read from the primary
+# checkout (~/broker), never this commit: docs/SKILLS.md, *Merge mode*.
+pr
