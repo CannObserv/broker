@@ -94,7 +94,7 @@ the bump's fault, so a red there is fixed on the CI side, not by taking the bump
 gh pr comment <N> --body "@dependabot rebase"   # only if main moved; wait for the force-push
 gh pr checks <N> --watch                        # green on the head that merges
 # the PR's head SHA is its tag's commit: check it as Pins, above
-gh pr merge <N> --merge                         # the ruleset's one method; or the button
+gh pr merge <N> --merge                         # merge commits, #168's decision 5; or the button
 git -C ~/broker pull --ff-only                  # on main; deploy.sh runs from there
 ```
 
