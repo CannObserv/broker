@@ -175,8 +175,8 @@ shipping variants.
 **The deploy step is the knob's** (#123, gregoryfoster/skills#345). Every unit
 runs `/srv/broker/live` (#107-#110), so the skill's default "migrate, then
 `systemctl restart`" would restart nothing new. `.skills/deploy_command` is
-`setsid -w scripts/deploy.sh`, and with it Step 8 runs before Step 6 and drops
-the migrate and restart rows. `run-deploy-command.sh` reads the knob in
+`setsid -w scripts/deploy.sh`, and with it Step 8 runs in the post-merge pass
+(*Merge mode*, above) and drops the migrate and restart rows. `run-deploy-command.sh` reads the knob in
 `~/broker`, but HEAD and `@{u}` in the caller's checkout: run it from `~/broker`
 after the merge and pull, never from a feature worktree (`deploy.sh` refuses a
 SHA not on `origin/main`). It appends the pushed SHA as `deploy.sh`'s `<ref>`,
