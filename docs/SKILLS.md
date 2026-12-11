@@ -24,9 +24,9 @@ Adding a skill means both entries, `skills/<name>` and `.claude/skills/<name>`.
 A `SessionStart` hook advances the submodule pointer. At most once per UTC day,
 on `main` only, it fetches upstream and **commits the bump itself** - staging
 only `skills-vendor/` and `.skills/doctor.sh` (gregoryfoster/skills#293). Under
-the `pr` knob (*Merge mode*, below) it never pushes to `main`: it proposes the
-bump as **one PR from `skills/submodule-refresh`**, which later sessions
-update, and leaves this checkout on `main`'s pointer, so `~/broker` never sits
+the `pr` knob (*Merge mode*, below) that commit is built in a private index for
+**one PR from `skills/submodule-refresh`**, which later sessions update, never
+on or to `main`: this checkout stays on `main`'s pointer, so `~/broker` never sits
 ahead of `origin/main` on the hook's account: an unpushed bump is what stranded
 replicator's service (replicator#94). Its token is `.env`'s `GH_TOKEN`, read as
 data (gregoryfoster/skills#576). A refusal is reported once, not retried, and the
