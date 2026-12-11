@@ -111,7 +111,7 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
   does not have built in, and git config isn't versioned. Without them the
   calibration files conflict on merge as if unprotected. Every new checkout runs
   `bash skills/curating-context/scripts/install-cadence.sh` once;
-  `--check` reports all seven guarantees.
+  `--check` reports all eight guarantees.
 - **A row's deltas are derived, and a merge can stale them.** `delta_tokens`
   and `delta_days` are computed against whatever row precedes it at append
   time; a merge that lands a row in between leaves them describing the wrong
