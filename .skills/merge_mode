@@ -1,6 +1,6 @@
 # How work reaches main: by pull request, merged on GitHub (#168,
 # gregoryfoster/skills#342). shipping-work ships in two passes; the skills
 # refresh hook and the weekly cadence each propose a PR. Local readers use the
-# primary checkout's (~/broker) copy; the cadence job, this commit's on main:
-# docs/SKILLS.md, *Merge mode*.
+# primary checkout's (~/broker) copy; the cadence job reads it as committed on
+# main: docs/SKILLS.md, *Merge mode*.
 pr
