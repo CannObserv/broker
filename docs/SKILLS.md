@@ -31,9 +31,8 @@ sits ahead of `origin/main` on the hook's account: an unpushed bump is what
 stranded replicator's service (replicator#94). Its token is `.env`'s
 `GH_TOKEN`, read as data (gregoryfoster/skills#576). A refusal is reported
 once, not retried, and the hook exits 0, so a PR that never appears shows only
-in the log. It never pulls
-`main`, never force-pushes, and never blocks a session. Log:
-`.git/skills-update.log`.
+in the log. It never pulls `main`, never force-pushes, and never blocks a
+session. Log: `.git/skills-update.log`.
 
 The install is two artifacts, and only the second makes it run:
 `.claude/hooks/skills-submodule-update.sh` (a symlink into the vendored
@@ -181,8 +180,9 @@ runs `/srv/broker/live` (#107-#110), so the skill's default "migrate, then
 (*Merge mode*, above) and drops the migrate and restart rows.
 `run-deploy-command.sh` reads the knob in `~/broker`, but HEAD and `@{u}` in
 the caller's checkout: run it from `~/broker` after the merge and pull, never
-from a feature worktree (`deploy.sh` refuses a SHA not on `origin/main`). It appends the pushed SHA as `deploy.sh`'s `<ref>`,
-and `-w` keeps the deploy's exit code. The deploy can outlast a tool call, so
+from a feature worktree (`deploy.sh` refuses a SHA not on `origin/main`). It
+appends the pushed SHA as `deploy.sh`'s `<ref>`, and `-w` keeps the deploy's
+exit code. The deploy can outlast a tool call, so
 run it in the background, with approval, and read `journalctl -t broker-deploy`
 for `live is on <sha12>` ([deploy/README.md](../deploy/README.md),
 *Deploying*). `--check` runs nothing. A change outside the drift check's
