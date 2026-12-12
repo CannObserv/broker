@@ -11,10 +11,10 @@ twice: ``install-cadence.sh`` renders the permissions block by it, and the job
 reads the committed file at run time. A ``pr`` knob under a ``direct`` render
 keeps pushing to ``main``, which the rule refuses, and that week's row is lost
 (the vendored ``curating-context`` ``references/cadence.md``, *Under a PR-only
-ruleset*). So the render is pinned to the knob here, as the installer's
-``--check`` would report it ``STALE``. The installer reads the primary
-checkout's knob, not this tree's, so it is not run here: a pure read of both
-files, run everywhere.
+ruleset*). So this pins the render to the knob, as the installer's
+``--check`` does when it reports a ``direct`` render under a ``pr`` knob as
+``STALE``. The installer reads the primary checkout's knob, not this tree's,
+so it is not run here: a pure read of both files, run everywhere.
 """
 
 from __future__ import annotations
