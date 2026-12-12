@@ -22,13 +22,17 @@ Adding a skill means both entries, `skills/<name>` and `.claude/skills/<name>`.
 ## Refresh
 
 A `SessionStart` hook advances the submodule pointer. At most once per UTC day,
-on `main` only, it fetches upstream, **commits the bump itself** - staging only
-`skills-vendor/` and `.skills/doctor.sh` - and **pushes it**
-(gregoryfoster/skills#293). A rejected push is rolled back rather than left
-waiting, so this checkout never sits ahead of `origin/main` on the hook's
-account: an unpushed bump is what stranded replicator's service (replicator#94).
-It never pulls `main`, never force-pushes, never pushes a commit it did not
-write, and never blocks a session. Log: `.git/skills-update.log`.
+on `main` only, it fetches upstream and commits the bump - staging only
+`skills-vendor/` and `.skills/doctor.sh` (gregoryfoster/skills#293). Under the
+`pr` knob (*Merge mode*, below) it builds that commit in a private index and
+**proposes it as one PR from `skills/submodule-refresh`**, which later sessions
+update. Nothing lands on `main` locally, so `~/broker` never sits ahead of
+`origin/main` on the hook's account; an unpushed bump is what stranded
+replicator's service (replicator#94). Its token is `.env`'s
+`GH_TOKEN`, read as data (gregoryfoster/skills#576). A refusal is reported
+once, not retried, and the hook exits 0, so a PR that never appears shows only
+in the log. It never pulls `main`, never force-pushes, and never blocks a
+session. Log: `.git/skills-update.log`.
 
 The install is two artifacts, and only the second makes it run:
 `.claude/hooks/skills-submodule-update.sh` (a symlink into the vendored
@@ -54,20 +58,41 @@ initialise the submodule before it. `bash .skills/doctor.sh` once fixes it.
 `.skills/attest-local-gate`, committed, holds `on`: shipping-work's `push.sh`
 gates and attests every push (`gate/local`), and refuses one from a tree that
 is dirty, has untracked files, or fails the gate. It reads the knob from the
-commit it pushes, never the work tree, so a push from `~/broker` needs
-`git submodule update` there after a pointer bump: a stale gitlink is dirt. The
-gate is the vendored `pre-ship.sh` (no `scripts/pre-ship.sh` here), which runs
-the whole suite with the node-only tests, but not shellcheck. The skills hook's
-own pushes don't go through `push.sh`, so its bumps get CI's full tier.
+commit it pushes, never the work tree, so a branch that takes in a pointer bump
+(a rebase onto `main`) needs `git submodule update` before its push: a stale
+gitlink is dirt. The gate is the vendored `pre-ship.sh` (no
+`scripts/pre-ship.sh` here), which runs the whole suite with the node-only
+tests, but not shellcheck. The skills hook's PR doesn't go through `push.sh`,
+so its bump gets CI's full tier.
 CI's and the deploy's halves: [CI.md](CI.md), *The local gate's attestation*.
+
+## Merge mode (#168)
+
+`.skills/merge_mode`, committed, holds `pr`: work reaches `main` through a PR
+merged on GitHub, never a local merge (gregoryfoster/skills#342; the vendored
+`skills/shipping-work/references/pr-mode.md`). Ship runs in two passes: the
+PR pass pushes the branch and opens the PR; once it merges, the post-merge pass
+pulls `~/broker` with `--ff-only`, offers the deploy, and closes what the
+merge did not. With `.skills/deploy_command` set, an issue about what
+production runs gets `Refs #N` in the PR body, not `Closes`, and that pass
+closes it after the deploy exits 0.
+
+**Local readers ask `~/broker`'s work tree, never a commit.** `merge-mode.sh`,
+the hook and `install-cadence.sh` read the primary checkout, so a branch that
+changes the knob still ships under `~/broker`'s value until it merges: that
+branch's PR pass follows `pr-mode.md` by hand. The cadence job alone reads it
+as committed, on `main`.
+`tests/deploy/test_merge_mode_knob.py` pins the knob and the cadence's `pr`
+render together.
 
 ## Context cadence
 
 `.github/workflows/context-cadence.yml` measures the agent-context surface
 (`AGENTS.md` and the docs it links) every Thursday at 15:51 UTC, a slot derived
 from the repo name to stagger the cohort. It appends one `baseline:scheduled`
-row to `.skills/context-metrics.jsonl` and **pushes it to `main` itself**, so a
-local `main` can fall behind by a `chore: weekly context measurement` commit.
+row to `.skills/context-metrics.jsonl`, pushes it to
+`context/weekly-measurement` and **opens or updates one PR** into `main`
+(#168).
 It measures and never curates; a budget warning in its run means someone runs
 `curate context` here. Dependabot moves its checkout pin, in a PR whose CI never
 runs it: [CI.md](CI.md), *Dependabot* (#150).
@@ -75,11 +100,19 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
 - **It needs the `ANTHROPIC_API_KEY` repository secret.** It checks the
   credential first and fails the run without it. An estimated count can't be
   appended to a ledger of exact counts, so without a key nothing is recorded.
+- **GitHub must let Actions open the PR:** Settings > Actions > General >
+  *Allow GitHub Actions to create and approve pull requests*. Off, the branch
+  is pushed, the job fails naming the setting, and the next run keeps the row.
+- **No check runs on that PR until a person closes and reopens it.** It is
+  opened with `GITHUB_TOKEN`, which starts no workflow, so a required check
+  never reports: closing and reopening it, before the merge, is a weekly
+  operator step. A GitHub App token would avoid it, at the cost of a secret.
+  If it shows a conflict, dispatch the workflow: its merge has every driver.
 - **The merge drivers are per clone.** `.gitattributes` names two drivers git
   does not have built in, and git config isn't versioned. Without them the
   calibration files conflict on merge as if unprotected. Every new checkout runs
   `bash skills/curating-context/scripts/install-cadence.sh` once;
-  `--check` reports all seven guarantees.
+  `--check` reports all eight guarantees.
 - **A row's deltas are derived, and a merge can stale them.** `delta_tokens`
   and `delta_days` are computed against whatever row precedes it at append
   time; a merge that lands a row in between leaves them describing the wrong
@@ -143,12 +176,13 @@ shipping variants.
 **The deploy step is the knob's** (#123, gregoryfoster/skills#345). Every unit
 runs `/srv/broker/live` (#107-#110), so the skill's default "migrate, then
 `systemctl restart`" would restart nothing new. `.skills/deploy_command` is
-`setsid -w scripts/deploy.sh`, and with it Step 8 runs before Step 6 and drops
-the migrate and restart rows. `run-deploy-command.sh` reads the knob in
-`~/broker`, but HEAD and `@{u}` in the caller's checkout: run it from `~/broker`
-after the merge and pull, never from a feature worktree (`deploy.sh` refuses a
-SHA not on `origin/main`). It appends the pushed SHA as `deploy.sh`'s `<ref>`,
-and `-w` keeps the deploy's exit code. The deploy can outlast a tool call, so
+`setsid -w scripts/deploy.sh`, and with it Step 8 runs in the post-merge pass
+(*Merge mode*, above) and drops the migrate and restart rows.
+`run-deploy-command.sh` reads the knob in `~/broker`, but HEAD and `@{u}` in
+the caller's checkout: run it from `~/broker` after the merge and pull, never
+from a feature worktree (`deploy.sh` refuses a SHA not on `origin/main`). It
+appends the pushed SHA as `deploy.sh`'s `<ref>`, and `-w` keeps the deploy's
+exit code. The deploy can outlast a tool call, so
 run it in the background, with approval, and read `journalctl -t broker-deploy`
 for `live is on <sha12>` ([deploy/README.md](../deploy/README.md),
 *Deploying*). `--check` runs nothing. A change outside the drift check's

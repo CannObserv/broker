@@ -23,8 +23,8 @@ person looks, so each property is pinned here. CannObserv/watcher's
   together; a floating tag is what this replaces.
 * **The open-PR limit outlasts a full batch**, derived from the workflows:
   past it Dependabot opens nothing and says so nowhere.
-* **The prefix is a commit type of AGENTS.md's**, because a Dependabot PR lands
-  by fast-forwarding its commit onto ``main`` (docs/CI.md).
+* **The prefix is a commit type of AGENTS.md's**, because a Dependabot PR's
+  commit reaches ``main`` as it is, by a merge on GitHub (docs/CI.md, #168).
 
 Regex over the file, not a YAML parser: this repo carries none, and the config
 is small enough to read line by line, as ``test_workflow_pins.py`` reads the

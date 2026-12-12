@@ -72,7 +72,7 @@ Land the PR as below, then read its next Thursday run (15:51 UTC,
 [SKILLS.md](SKILLS.md)): `gh run list --workflow context-cadence.yml --limit 1`.
 Green confirms the bump; a red **checkout** step is the bump's, any other red
 the cadence's own. Dispatching it instead is not a free check: a run appends a ledger row and
-pushes it to `main` (#149).
+opens or updates the measurement PR (#149, #168).
 
 **A Dependabot run reads its own credential context.** GitHub runs it as if
 from a fork: a read-only `GITHUB_TOKEN`, Dependabot secrets only. `ci.yml` needs
@@ -87,24 +87,24 @@ reach the run; *"did not inject $ACTIONS_ID_TOKEN_REQUEST_TOKEN"* means no OIDC
 token; past both, the provider's attribute condition or the SA binding. None is
 the bump's fault, so a red there is fixed on the CI side, not by taking the bump.
 
-**How one lands: fast-forwarded on the node, like every other change.**
+**How one lands: merged on GitHub, like every other change (#168).**
 
 ```bash
 # Read the action's release notes, not just the diff: a major can change inputs.
 gh pr comment <N> --body "@dependabot rebase"   # only if main moved; wait for the force-push
-gh pr checks <N> --watch                        # green on the commit that lands
-# the PR's new SHA is its tag's commit: check it as Pins, above
-git fetch origin "$(gh pr view <N> --json headRefName -q .headRefName)"
-git merge --ff-only FETCH_HEAD
-git push origin main                            # GitHub marks the PR merged
+gh pr checks <N> --watch                        # green on the head that merges
+# the PR's head SHA is its tag's commit: check it as Pins, above
+gh pr merge <N> --merge                         # #168's decision 5; or the button
+git -C ~/broker pull --ff-only                  # on main; deploy.sh runs from there
 ```
 
-Fast-forward only: the commit CI tested is the one that lands, and its subject
-already takes AGENTS.md's form (`chore: bump ...`). One PR at a time; after each
-push the next may need `@dependabot rebase`. No unit runs `~/broker` since
-#108 (both run `/srv/broker/live`), but `scripts/deploy.sh` runs from it: merge
-on `main`, never switch branches there. Nothing restarts and nothing deploys:
-an action bump touches `.github/` alone.
+The PR's commit already takes AGENTS.md's form (`chore: bump ...`). One PR
+at a time: once `main` moves, the next is behind it and needs `@dependabot
+rebase`, or *Update branch* where the repo allows it (Dependabot stops
+rebasing a PR after that). No unit runs `~/broker` since #108 (both run
+`/srv/broker/live`), but `scripts/deploy.sh` runs from it: never switch
+branches there. Nothing restarts and nothing deploys: an action bump touches
+`.github/` alone.
 
 ## The local gate's attestation (#147)
 
@@ -130,7 +130,11 @@ re-run of it skips again. `scripts/deploy.sh` requires the `pytest` *step* to
 have run and passed (`CI_STEPS`), so a push run whose `pytest` job was skipped
 is not a pass. For that run alone, with every other job green, it takes the
 newest **full run** of the same commit on `main` instead: a `workflow_dispatch`
-or the daily `schedule`, which never skip it.
+or the daily `schedule`, which never skip it. Under `pr` mode (#168) a commit
+reaches `main` as GitHub's merge, which nobody attests, so its push run tests in
+full and needs no dispatch: this is left for a commit pushed straight to `main`.
+On the PR, a skipped `pytest` passes a required check [GitHub docs], so an
+attested PR merges on `lint + test`.
 
 ```bash
 gh workflow run ci.yml --ref main   # needs Actions: write; or the Actions tab
