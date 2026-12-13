@@ -1,0 +1,8 @@
+# Atoms a curation's tightening legitimately dropped - one judged entry per atom.
+# Grammar and the closed warrant set: prove-no-loss.sh --help (ATOM matched whole).
+
+# @run base=f3394fe4b515 file=AGENTS.md
+# 2026-12-13 #167: Related's issue list folds into its README *Provenance*
+# pointer, where this ref is spelled CannObserv/broker#78.
+duplicate :: #78
+# @run end
