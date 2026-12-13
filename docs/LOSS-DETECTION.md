@@ -37,8 +37,10 @@ A `FLUSHDB`, a `FLUSHALL`, a restore from a stale snapshot and a `DEL` followed
 by a fresh `XADD` are indistinguishable from here, which is the point: the probe
 is not diagnosing a cause, it is refusing to call an empty broker healthy.
 
-`content.replicate` additionally gets the cheaper rule - it is carved out of
-every trim path, so **any** decrease in its length is a fault.
+The five command streams the probe marks `never_trimmed` - `content.replicate`,
+`content.process`, `content.persist`, `info.watch-check` and `content.capture` -
+additionally get the cheaper rule (`stream-shrank`): each is carved out of every
+trim path, so **any** decrease in its length is a fault.
 
 **`info.registry` gets a precise one** (`entries-removed`, CannObserv/broker#42).
 Its only removal is archiver's `XADD MAXLEN` - nobody can `XTRIM` it since

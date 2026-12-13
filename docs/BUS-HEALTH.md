@@ -238,7 +238,7 @@ The probe's own two checks on them - the 75% warning and the
 ## Detecting loss - the one check that is not an upper bound
 
 Why `entries-added` going backwards is the one check here that is not a
-ceiling, the cheaper `content.replicate` rule and the precise `info.registry`
+ceiling, the cheaper rule for never-trimmed streams and the precise `info.registry`
 one beside it, and the baselines carried between runs:
 [LOSS-DETECTION.md](LOSS-DETECTION.md).
 
