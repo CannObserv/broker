@@ -12,13 +12,15 @@ Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
 context budget. It was there because CannObserv/broker#1 R5's answer had no
 other home in this repo, not because it describes the probe.
 
-## Behaviour under the `noeviction` cap - verified for all three producers
+## Behaviour under the `noeviction` cap - R5's three producers, and Processor
 
 CannObserv/broker#1 R5 asked whether the cap protects the broker at the cost of
-breaking its clients. It does not: **all three producers survive `OOM command
-not allowed`, and none of them drops or dead-letters.** Measured against
-scratch instances at `maxmemory 1mb`, never against this broker - the cap is
-instance-wide, so forcing it here would be an outage.
+breaking its clients. It does not: **R5's three producers - Archiver, Watcher
+and Replicator - survive `OOM command not allowed`, and none of them drops or
+dead-letters.** Measured against scratch instances at `maxmemory 1mb`, never
+against this broker - the cap is instance-wide, so forcing it here would be an
+outage. Processor, the fourth `+xadd` user, joined after R5 and survives it by
+its reclaim path: [`content.derived`: retries by reclaim](#contentderived-retries-by-reclaim).
 
 Per-stream answers are in the `Producer durability under OOM` column of [STREAMS.md](STREAMS.md).
 Three broker-level facts came out of that work and belong here rather than in
@@ -96,7 +98,7 @@ looks safer:
 |---|---|---|
 | What happens | the `denyoom` write is refused | replicator's dedupe keys are deleted |
 | How it presents | `OOM command not allowed`, instance-wide | **nothing** - eviction is not an error anyone sees |
-| What it costs | producers retry through it; verified for all three (broker#1 R5) | a TTL window of duplicate fetches against live origins |
+| What it costs | producers retry through it; R5's three verified (broker#1 R5), Processor by its reclaim path | a TTL window of duplicate fetches against live origins |
 | How you learn | immediately, from every producer's journal | from the origins, or not at all |
 
 So "evict something rather than refuse writes" - the obvious change to reach for
