@@ -189,7 +189,7 @@ unified `shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
 - [docs/NETWORK-PATHS.md](docs/NETWORK-PATHS.md) - where each participant runs, its measured latency and path, the accepted DERP risk, reconnects, the node's public DNS through tailscaled (#159)
 - [docs/CONSUMER-REGISTRATIONS.md](docs/CONSUMER-REGISTRATIONS.md) - the one-time reap of orphaned consumer registrations, and why it cannot recur
 - [docs/BUS-HEALTH.md](docs/BUS-HEALTH.md) - changing the probe or reading a finding: its stream, memory, DLQ, loss and disk checks, and why
-- [docs/LOSS-DETECTION.md](docs/LOSS-DETECTION.md) - reading a `stream-reset`, `stream-shrank` or `entries-removed` finding: why `entries-added` tells a trim from a wipe
+- [docs/LOSS-DETECTION.md](docs/LOSS-DETECTION.md) - a `stream-reset`, `stream-shrank` or `entries-removed` finding: a trim or a wipe
 - [docs/LWW-CAP.md](docs/LWW-CAP.md) - full-set length thresholds, read off the stream
 - [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: R5's three producers survive it, Processor by reclaim; why `noeviction` is load-bearing beyond refusing writes
 - [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading: why `pending`, `lag` and `idle` are each blind to it, and what the probe compares instead
