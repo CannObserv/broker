@@ -466,9 +466,10 @@ journalctl -t broker-deploy -n 20          # CI passed for ..., live -> <sha12> 
    `success`, and so must every job in it. GitHub is asked unauthenticated, and
    a pending run is waited for, up to 600 s.
    - A commit behind the tip with no run is refused at once.
-   - So is a commit a workflow pushed: GitHub never runs CI for a
-     `GITHUB_TOKEN` push, such as the weekly context measurement. The refusal
-     names the commit under it.
+   - So is a commit a workflow made, such as the weekly context measurement's:
+     it has no `push` run on `main`, which it reaches only inside a person's PR
+     merge (#168). The refusal names the commit under it; that merge commit,
+     which has its own run, deploys too.
    - `audit.yml` is not gated.
    - The `pytest` step must have run and passed, in whichever job
      (`CI_STEPS`, #147). A push run that skipped the `pytest` job, the local
@@ -959,9 +960,9 @@ to keep is silenced without silencing the bus (#22 D6). The rules are
 **What runs** is `src/`, `deploy/broker-*`, `scripts/deploy.sh`,
 `pyproject.toml` and `uv.lock`, defined once in `drift.py`. The rest of
 `deploy/` is installed by hand and never runs from `live`, and docs, tests, CI
-and the skills never run at all. The commit the skills hook pushes every day,
-and the weekly context measurement (a workflow's push, which gets no CI run),
-are therefore `ok` at any age.
+and the skills never run at all, so the skills hook's refresh and the weekly
+context measurement are `ok` at any age. Both reach `main` as PRs (#168), and
+their merge commits run CI.
 
 Each run logs one `drift check` record (`journalctl -u broker-drift -n 5 -o cat`)
 with `build`, `main`, `kind`, `body` and `checkin`, and sends `kind`, `live`,
