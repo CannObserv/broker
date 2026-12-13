@@ -90,8 +90,8 @@ Nobody reviews here, and the operator merged on green CI, so one "ship it"
 now does both passes. After the PR pass,
 `bash skills/shipping-work/scripts/pr-merge.sh merge <pr> <sha>` waits for
 every check run and status on the pushed head to end `success`, `skipped` or
-`neutral`, merges with `--match-head-commit <sha>`, and the post-merge pass
-follows in the same invocation. Its last line is
+`neutral` and merges with `--match-head-commit <sha>`. On its exit 0 the
+post-merge pass follows in the same ship. Its last line is
 `merged <method> <merge-sha> <deleteBranchOnMerge>`. `pr-merge.sh mode` reads
 `~/broker`'s copy, like `merge_mode`. An absent file means `review` (stop at
 "PR open"); an unusable one is exit 2, never either word. "ship it and merge"
