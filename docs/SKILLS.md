@@ -108,9 +108,9 @@ opts in for one ship.
 - **Refusals (exit 5).** Required checks are strict, so a `BEHIND` PR is
   refused: take *Update branch*, then pull the branch and run `pr-merge.sh`
 again with GitHub's new head, which nobody attested, so `pytest` runs in full. A
-  `reviewDecision` of `REVIEW_REQUIRED` is refused too: the ruleset asks
+  `reviewDecision` of `REVIEW_REQUIRED` is refused too. The ruleset asks
   for 0 approvals, but `require_extra_approval_for_unattributed_changes` is
-  on.
+  on and can still set one (it set none on #170, #172 or #174).
 - **Exit 3, "no checks" on the head,** gets asked about. It is never
   assumed green; `--allow-no-checks` only follows a yes.
 
