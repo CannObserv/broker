@@ -12,7 +12,7 @@ Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
 context budget. It was there because CannObserv/broker#1 R5's answer had no
 other home in this repo, not because it describes the probe.
 
-## Behaviour under the `noeviction` cap - R5's three producers, and Processor
+## Behaviour under the `noeviction` cap - broker#1 R5's three producers, and Processor
 
 CannObserv/broker#1 R5 asked whether the cap protects the broker at the cost of
 breaking its clients. It does not: **R5's three producers - Archiver, Watcher

@@ -191,7 +191,7 @@ unified `shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
 - [docs/BUS-HEALTH.md](docs/BUS-HEALTH.md) - changing the probe or reading a finding: its stream, memory, DLQ, loss and disk checks, and why
 - [docs/LOSS-DETECTION.md](docs/LOSS-DETECTION.md) - a `stream-reset`, `stream-shrank` or `entries-removed` finding: a trim or a wipe
 - [docs/LWW-CAP.md](docs/LWW-CAP.md) - full-set length thresholds, read off the stream
-- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: R5's three producers survive it, Processor by reclaim; why `noeviction` is load-bearing beyond refusing writes
+- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: broker#1 R5's three producers survive it, Processor by reclaim; why `noeviction` is load-bearing beyond refusing writes
 - [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading: why `pending`, `lag` and `idle` are each blind to it, and what the probe compares instead
 - [docs/HOST-DISK.md](docs/HOST-DISK.md) - what else fills `/`, and the disk GC that prunes it
 - [docs/RECOVERY.md](docs/RECOVERY.md) - losing the node or its data: the backup and its findings, the restore

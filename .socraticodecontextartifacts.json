@@ -33,7 +33,7 @@
     {
       "name": "memory-protection-doc",
       "path": "./docs/MEMORY-PROTECTION.md",
-      "description": "The maxmemory cap on this instance: that the three R5-verified producers survive OOM command not allowed without dropping or dead-lettering, Processor by its reclaim path, which commands stay admitted at the cap, and why noeviction is load-bearing beyond refusing writes."
+      "description": "The maxmemory cap on this instance: that broker#1 R5's three verified producers survive OOM command not allowed without dropping or dead-lettering, Processor by its reclaim path, which commands stay admitted at the cap, and why noeviction is load-bearing beyond refusing writes."
     },
     {
       "name": "undelivered-consumers-doc",
