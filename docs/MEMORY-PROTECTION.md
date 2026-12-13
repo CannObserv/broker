@@ -19,7 +19,9 @@ breaking its clients. It does not: **R5's three producers - Archiver, Watcher
 and Replicator - survive `OOM command not allowed`, and none of them drops or
 dead-letters.** Measured against scratch instances at `maxmemory 1mb`, never
 against this broker - the cap is instance-wide, so forcing it here would be an
-outage. Processor, the fourth `+xadd` user, joined after R5 and survives it by
+outage. That covers the streams each published at R5; a stream added since
+carries its own verdict in [STREAMS.md](STREAMS.md)'s column, and several read
+"not yet shown under `OOM`". Processor, the fourth `+xadd` user, joined after R5 and survives it by
 its reclaim path: [`content.derived`: retries by reclaim](#contentderived-retries-by-reclaim).
 
 Per-stream answers are in the `Producer durability under OOM` column of [STREAMS.md](STREAMS.md).
