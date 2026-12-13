@@ -295,12 +295,39 @@ runs_query() { # <push|full>
   printf '%s\n' "$q"
 }
 
-# Waits for the run, bounded. Two commits will never get one, so they are
-# refused at once: one behind origin/main's tip (GitHub runs CI on the newest
-# commit of each push only), and one a workflow pushed - GitHub never runs CI
-# for a push made with GITHUB_TOKEN, and the weekly context measurement is one
-# (c5a0e06, 2026-10-15, has no run). The skills hook pushes with a PAT, and its
-# commits do get runs.
+# The commit on origin/main's first-parent line that carried $sha into main:
+# $sha itself if it is on that line, else the oldest one holding it, the merge
+# of $sha's branch (#175). Walked from $sha..origin/main, which leaves $sha out,
+# so membership is asked first. The ancestor check before this (`which commit`)
+# means the walk always ends on one.
+carrier() {
+  local line c
+  line="$(git -C "$SRC" rev-list --first-parent origin/main)"
+  if [[ $'\n'"$line"$'\n' == *$'\n'"$sha"$'\n'* ]]; then
+    printf '%s\n' "$sha"
+    return
+  fi
+  for c in $(git -C "$SRC" rev-list --first-parent --reverse "$sha..origin/main"); do
+    if git -C "$SRC" merge-base --is-ancestor "$sha" "$c"; then
+      printf '%s\n' "$c"
+      return
+    fi
+  done
+  die "$build is on origin/main, but no commit on its first-parent line holds it; nothing was built."
+}
+
+# Waits for the run, bounded. Three commits will never get one, so they are
+# refused at once, each told what to deploy instead:
+# - one off origin/main's first-parent line: a merged branch's commit, a
+#   person's or a workflow's (the weekly context measurement's). main takes
+#   pull requests only (#168), so such a commit reached it inside a merge, and
+#   only the merge has a push run on main. The refusal names that merge, never
+#   the commit under this one: that is the branch's base, which may be older
+#   than live (#175).
+# - one a workflow pushed straight to main before #168: GitHub never runs CI
+#   for a push made with GITHUB_TOKEN (c5a0e06, 2026-10-15, has no run).
+# - one behind the tip on the first-parent line, pushed straight to main before
+#   #168: GitHub runs CI on the newest commit of each push only.
 #
 # A full run (#147) is never waited for to appear: nothing starts one but a
 # person or the schedule, so its absence is refused at once, naming the way to
@@ -308,9 +335,11 @@ runs_query() { # <push|full>
 # told to deploy the tip instead.
 finished_run() { # <push|full> [<the push run's url>]
   local kind="$1" pushed="${2:-}"
-  local deadline=$((SECONDS + CI_WAIT_SECONDS)) tip run state url left committer
+  local deadline=$((SECONDS + CI_WAIT_SECONDS)) tip run state url left committer merge merged
   tip="$(git -C "$SRC" rev-parse origin/main)"
   committer="$(git -C "$SRC" log -1 --format=%cn "$sha")"
+  merge="$(carrier)" || exit 1
+  merged="$(git -C "$SRC" rev-parse --short=12 "$merge")"
   while :; do
     run="$(github "$(runs_query "$kind")" | newest_run "$kind")" || exit 1
     left=$((deadline - SECONDS))
@@ -325,11 +354,14 @@ finished_run() { # <push|full> [<the push run's url>]
         "ci.yml --ref main, with Actions: write; or the Actions tab), or wait for the daily schedule" \
         "run, then deploy again; or pass --skip-ci. Dispatched in the last minute? Its run may not" \
         "be listed yet. Nothing was built. Push run: $pushed"
+    elif [[ -z "$run" && "$merge" != "$sha" ]]; then
+      die "no CI run for $build as a push to main: a merged branch's commit, it reached main inside" \
+        "the merge $merged, and only that merge has a push run. Deploy it, scripts/deploy.sh $merged," \
+        "or pass --skip-ci. Nothing was built."
     elif [[ -z "$run" && "$committer" == "github-actions[bot]" ]]; then
-      die "no CI run for $build, pushed by a workflow ($committer): GitHub never runs CI for a" \
-        "push made with GITHUB_TOKEN, such as the weekly context measurement. Deploy the commit" \
-        "under it, scripts/deploy.sh $(git -C "$SRC" rev-parse --short=12 "$sha^"), or pass" \
-        "--skip-ci. Nothing was built."
+      die "no CI run for $build, pushed straight to main by a workflow ($committer) before main" \
+        "took pull requests only (#168): GitHub never runs CI for a push made with GITHUB_TOKEN." \
+        "Deploy a later main commit with a green run, or pass --skip-ci. Nothing was built."
     elif [[ -z "$run" && "$sha" != "$tip" ]]; then
       die "no CI run for $build as a push to main. GitHub runs CI on the newest commit of each push" \
         "only: deploy that one, or pass --skip-ci. Pushed in the last minute, with another push" \

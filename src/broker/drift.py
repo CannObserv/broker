@@ -185,10 +185,11 @@ def first_look(live: str, compare: Mapping) -> Verdict | None:
 def pushes(compare: Mapping, runs: Mapping) -> list[Push]:
     """The pushes to ``main`` since live, oldest first, from CI's push runs.
 
-    GitHub runs CI once per push, on its newest commit. A ``main`` with no run
-    (a workflow's ``GITHUB_TOKEN`` push, or ``[skip ci]``) falls back to its
-    commit date, the only clock left, but no earlier than any push under it: it
-    landed after them, and the walk needs ``main``'s push last (status CR 10).
+    GitHub runs CI once per push, on its newest commit. Since #168 every
+    ``main`` is a person's PR merge, which gets a push run of its own; one with
+    none (``[skip ci]`` in the merge's title) falls back to its commit date, the
+    only clock left, but no earlier than any push under it: it landed after
+    them, and the walk needs ``main``'s push last (status CR 10).
 
     ``main`` is the compare's last commit, up to the 250 commits a compare lists;
     past that the diff already counts (:func:`diff_counts`), but the tip named,
@@ -246,7 +247,9 @@ def _remedy(ci: str) -> str:
     if ci == "success":
         return "scripts/deploy.sh"
     if ci == "no run":
-        # A workflow's push never gets one, and deploy.sh refuses it at once (#106).
+        # [skip ci] in the merge's title: none will come, and deploy.sh refuses
+        # the tip once its wait ends (#106). A workflow's commit is never the
+        # tip since #168: it reaches main inside a merge, which has a run (#175).
         return "scripts/deploy.sh <sha12>, the newest commit with a green run"
     return "deploy.sh refuses it until CI passes"
 

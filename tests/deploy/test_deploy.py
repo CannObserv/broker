@@ -595,6 +595,26 @@ class World:
         self.main.append(sha)
         return sha
 
+    def merge_pr(self, base: str, env: dict | None = None) -> tuple[str, str]:
+        """A pull request merged as GitHub merges one since #168: a commit on a
+        branch from *base*, committed with *env*, and a merge commit on main's
+        tip whose second parent it is. Returns (the branch's commit, the merge).
+
+        main gets a push first, so the merge's first parent is never *base*:
+        the refusal naming the base is told apart from it naming the merge."""
+        self.push()  # main moves past base; the pusher clone exists
+        pusher = self.tmp / "pusher"
+        git(pusher, "switch", "-q", "-C", "pr", base)
+        git(pusher, "commit", "-q", "--allow-empty", "-m", "on the branch", env=env)
+        branch = git(pusher, "rev-parse", "HEAD")
+        git(pusher, "switch", "-q", "main")
+        git(pusher, "merge", "-q", "--no-ff", "-m", "merge pull request", "pr")
+        git(pusher, "push", "-q", "origin", "main")
+        git(self.checkout, "fetch", "-q", "origin")
+        merge = git(pusher, "rev-parse", "HEAD")
+        self.main.append(merge)
+        return branch, merge
+
     def go_live(self) -> str:
         """C3 and C4 done: both units run the release live names. Returns the
         commit that put them there."""
@@ -1119,17 +1139,51 @@ class TestTheCIGate:
         assert len(world.github_calls()) == 1
         assert_nothing_happened(world)
 
-    def test_a_commit_a_workflow_pushed_is_refused_at_once_naming_its_parent(self, world):
-        """The weekly context measurement is pushed with GITHUB_TOKEN, which
-        never triggers a workflow: c5a0e06 (2026-10-15) has no run, and never will."""
+    def test_a_commit_a_workflow_pushed_before_prs_is_refused_at_once(self, world):
+        """Before #168 the weekly context measurement pushed to main with
+        GITHUB_TOKEN, which never triggers a workflow: c5a0e06 (2026-10-15) has
+        no run, and never will. Never told to deploy the commit under it: that
+        is a rollback nobody asked for (#175)."""
         parent = world.main[-1]
         world.push(env=BOT)
         world.ci_answers([])
         result = world.run()  # the default wait, 600 s
         assert result.returncode == 1
-        assert "pushed by a workflow" in result.stderr
-        assert f"scripts/deploy.sh {world.build(parent)}" in result.stderr
+        assert "pushed straight to main by a workflow" in result.stderr
+        assert "a later main commit with a green run" in result.stderr
+        assert world.build(parent) not in result.stderr
         assert "--skip-ci" in result.stderr
+        assert len(world.github_calls()) == 1
+        assert_nothing_happened(world)
+
+    @pytest.mark.parametrize("env", [BOT, None], ids=["a workflow's", "a person's"])
+    def test_a_merged_branchs_commit_is_refused_at_once_naming_its_merge(self, world, env):
+        """Since #168 a commit reaches main only inside a PR's merge, the weekly
+        context measurement's included, and only the merge has a push run. The
+        refusal names the merge, never the branch's base: that may be older
+        than live (#175)."""
+        base = world.main[0]
+        commit, merge = world.merge_pr(base, env=env)
+        world.ci_answers([])
+        result = world.run(commit)  # the default wait, 600 s
+        assert result.returncode == 1
+        assert "a merged branch's commit" in result.stderr
+        assert f"Deploy it, scripts/deploy.sh {world.build(merge)}," in result.stderr
+        assert world.build(base) not in result.stderr
+        assert "newest commit of each push" not in result.stderr
+        assert "--skip-ci" in result.stderr
+        assert len(world.github_calls()) == 1
+        assert_nothing_happened(world)
+
+    def test_the_merge_named_is_the_one_that_carried_it_not_the_tip(self, world):
+        """The oldest merge on main's first-parent line holding the commit (#175)."""
+        commit, merge = world.merge_pr(world.main[0])
+        tip = world.push()
+        world.ci_answers([])
+        result = world.run(commit)
+        assert result.returncode == 1
+        assert f"scripts/deploy.sh {world.build(merge)}" in result.stderr
+        assert world.build(tip) not in result.stderr
         assert len(world.github_calls()) == 1
         assert_nothing_happened(world)
 
