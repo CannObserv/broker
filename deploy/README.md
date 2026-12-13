@@ -468,8 +468,8 @@ journalctl -t broker-deploy -n 20          # CI passed for ..., live -> <sha12> 
    - A commit behind the tip with no run is refused at once.
    - So is a commit a workflow made, such as the weekly context measurement's:
      it has no `push` run on `main`, which it reaches only inside a person's PR
-     merge (#168). The refusal names the commit under it; that merge commit,
-     which has its own run, deploys too.
+     merge (#168). The refusal names the commit under it, which is now the PR
+     branch's base and may be older than `live`: deploy the merge commit instead.
    - `audit.yml` is not gated.
    - The `pytest` step must have run and passed, in whichever job
      (`CI_STEPS`, #147). A push run that skipped the `pytest` job, the local
