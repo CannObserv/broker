@@ -598,8 +598,11 @@ class World:
     def merge_pr(self, base: str, env: dict | None = None) -> tuple[str, str]:
         """A pull request merged as GitHub merges one since #168: a commit on a
         branch from *base*, committed with *env*, and a merge commit on main's
-        tip whose second parent it is. Returns (the branch's commit, the merge)."""
-        self.push()  # make the pusher clone
+        tip whose second parent it is. Returns (the branch's commit, the merge).
+
+        main gets a push first, so the merge's first parent is never *base*:
+        the refusal naming the base is told apart from it naming the merge."""
+        self.push()  # main moves past base; the pusher clone exists
         pusher = self.tmp / "pusher"
         git(pusher, "switch", "-q", "-C", "pr", base)
         git(pusher, "commit", "-q", "--allow-empty", "-m", "on the branch", env=env)
