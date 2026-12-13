@@ -1184,6 +1184,8 @@ class TestTheCIGate:
         assert result.returncode == 1
         assert f"scripts/deploy.sh {world.build(merge)}" in result.stderr
         assert world.build(tip) not in result.stderr
+        assert len(world.github_calls()) == 1
+        assert_nothing_happened(world)
 
     def test_a_workflow_pushed_commit_with_a_run_is_gated_as_any(self, world):
         world.push(env=BOT)
