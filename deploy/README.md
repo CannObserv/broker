@@ -465,11 +465,15 @@ journalctl -t broker-deploy -n 20          # CI passed for ..., live -> <sha12> 
 1. **CI gate.** The commit's `push` run of `ci.yml` on `main` must be
    `success`, and so must every job in it. GitHub is asked unauthenticated, and
    a pending run is waited for, up to 600 s.
-   - A commit behind the tip with no run is refused at once.
-   - So is a commit a workflow made, such as the weekly context measurement's:
-     it has no `push` run on `main`, which it reaches only inside a person's PR
-     merge (#168). The refusal names the commit under it, which is now the PR
-     branch's base and may be older than `live`: deploy the merge commit instead.
+   - A merged branch's commit, a person's or a workflow's (the weekly context
+     measurement's), is refused at once: it reaches `main` only inside a
+     person's PR merge (#168), and only that merge has a `push` run. The
+     refusal names the merge that carried it into `main`, "Deploy it,
+     `scripts/deploy.sh <merge>`", never the commit under it, the branch's base,
+     which may be older than `live` (#175).
+   - So is a commit pushed straight to `main` before #168 with no run: one
+     behind the tip ("deploy that one", the newest commit of its push), or one
+     a workflow pushed ("Deploy a later main commit with a green run").
    - `audit.yml` is not gated.
    - The `pytest` step must have run and passed, in whichever job
      (`CI_STEPS`, #147). A push run that skipped the `pytest` job, the local

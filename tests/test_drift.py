@@ -267,7 +267,7 @@ class TestPushes:
         assert found == [Push(sha(1), NOW - timedelta(hours=2))]
 
     def test_a_tip_with_no_run_falls_back_to_its_commit_date(self):
-        """A workflow's push (GITHUB_TOKEN) or ``[skip ci]``: the commit is the only clock."""
+        """``[skip ci]`` in the merge's title: the commit is the only clock."""
         answer = compare(1, 2)
         answer["commits"][1] = commit(2, NOW - timedelta(hours=3))
         found = pushes(answer, runs(run(1, NOW - timedelta(hours=4))))
@@ -332,8 +332,9 @@ class TestLagging:
         assert verdict.body.endswith("main's CI: success - scripts/deploy.sh")
 
     def test_past_grace_with_no_run_says_deploy_the_newest_green_commit(self):
-        """A tip a workflow pushed never gets a run, and deploy.sh refuses it at once
-        (#106): waiting for CI is the wrong remedy."""
+        """A tip merged with ``[skip ci]`` in its title never gets a run, and
+        deploy.sh refuses it once its wait ends (#106): waiting for CI is the
+        wrong remedy."""
         since = Push(sha(1), NOW - timedelta(days=2))
         verdict = lagging(LIVE, compare(1), since, ci="no run", now=NOW)
         assert verdict.body.endswith(
