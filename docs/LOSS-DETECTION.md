@@ -2,7 +2,9 @@
 
 How the bus-health probe tells a broker that lost data from one under load. Its
 findings are `stream-reset`, `stream-shrank` and `entries-removed`; the probe
-that raises them is [BUS-HEALTH.md](BUS-HEALTH.md).
+that raises them is [BUS-HEALTH.md](BUS-HEALTH.md). A declared stream whose key
+is gone is `stream-reset` too; on a `*.dlq` key, `stream-reset` is
+[DLQ-DRAINING.md](DLQ-DRAINING.md)'s, *What the probe reports on a queue*.
 
 Split out of BUS-HEALTH.md in CannObserv/broker#167, when that file neared its
 context budget.
