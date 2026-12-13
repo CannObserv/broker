@@ -235,6 +235,7 @@ tests/deploy/test_deploy.py :: reads an in-flight entry as stuck (docs/BUS-HEALT
 tests/test_bus_health.py :: up: each term a mirror naming its movers (`docs/BUS-HEALTH.md`, "Mirrored
 tests/test_bus_health.py :: (docs/BUS-HEALTH.md, "Mirrored constants"; CannObserv/broker#94)."""
 tests/test_drift.py :: world.lag(hours=72, files=["docs/BUS-HEALTH.md", "deploy/redis-acl.conf"])
+docs/STREAMS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); loss detection, [LOSS-DETECTION.md](LOSS-DETECTION.md).
 # @run end
 
 # @run base=f3394fe4b515 file=docs/RECOVERY.md

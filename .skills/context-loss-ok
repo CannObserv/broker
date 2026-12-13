@@ -40,6 +40,8 @@ docs/MEMORY-PROTECTION.md :: disproven :: not allowed`, and none of them drops o
 docs/MEMORY-PROTECTION.md :: disproven :: scratch instances at `maxmemory 1mb`, never against this broker - the cap is
 docs/MEMORY-PROTECTION.md :: disproven :: instance-wide, so forcing it here would be an outage.
 docs/MEMORY-PROTECTION.md :: disproven :: | What it costs | producers retry through it; verified for all three (broker#1 R5) | a TTL window of duplicate fetches against live origins |
+# CR 8: *Detecting loss* moved to LOSS-DETECTION.md in this run.
+docs/MEMORY-PROTECTION.md :: retarget :: success**. *Detecting loss* flags the reset after the fact; the wrong answer is
 # @run end
 
 # @run base=f3394fe4b515 file=docs/BUS-HEALTH.md
@@ -50,6 +52,13 @@ docs/BUS-HEALTH.md :: tighten :: it, naming the longest streams when it fires. U
 docs/BUS-HEALTH.md :: tighten :: retention. [STREAMS.md](STREAMS.md) marks each row
 docs/BUS-HEALTH.md :: tighten :: entry age instead (*Pending age* below). Widened from
 docs/BUS-HEALTH.md :: index :: roles and procedure are [DLQ-DRAINING.md](DLQ-DRAINING.md).
+# CR 3: bus_health.py marks five streams never_trimmed, not one (stale before
+# this branch, moved verbatim, then corrected in LOSS-DETECTION.md). CR 8: the
+# two "below" pointers now link LOSS-DETECTION.md, where the section moved.
+docs/BUS-HEALTH.md :: disproven :: `content.replicate` additionally gets the cheaper rule - it is carved out of
+docs/BUS-HEALTH.md :: disproven :: every trim path, so **any** decrease in its length is a fault.
+docs/BUS-HEALTH.md :: retarget :: (*Detecting loss* below).
+docs/BUS-HEALTH.md :: retarget :: not an upper bound. See *Detecting loss* below. On a **dead-letter queue** it
 # @run end
 
 # @run base=f3394fe4b515 file=docs/RECOVERY.md
@@ -59,6 +68,9 @@ docs/RECOVERY.md :: disproven :: The AOF history is also shorter-lived than it l
 docs/RECOVERY.md :: disproven :: the incr file holds every write since the AOF was enabled, growing at a few MB
 docs/RECOVERY.md :: disproven :: a day, and `auto-aof-rewrite-min-size 64mb` will collapse it into a fresh base
 docs/RECOVERY.md :: disproven :: on its own within a couple of weeks of writing this. The 2026-09-10 incident
+# CR 5: "that history" pointed at what the corrected sentence above it now
+# describes, so the line names the history the incident replayed.
+docs/RECOVERY.md :: retarget :: was recovered by replaying that history; that was margin, not design.
 # @run end
 
 # @run base=f3394fe4b515 file=docs/RESTART-WINDOW.md
@@ -70,6 +82,9 @@ docs/RESTART-WINDOW.md :: disproven :: `databases 1` it replays as a full wipe o
 docs/RESTART-WINDOW.md :: disproven :: is gone. Only entries appended *after* the flush survive.
 docs/RESTART-WINDOW.md :: disproven :: #   appendonly.aof.<n+1>.base.rdb at roughly the dataset's size (~500 KB today; the old base was
 docs/RESTART-WINDOW.md :: disproven :: #   89 bytes) and a near-empty incr. THE BASE NUMBER ADVANCING IS THE CHECK.
+# CR 9: the history pointer names the two passages this run moved there.
+docs/RESTART-WINDOW.md :: retarget :: > History - the first window (2026-09-10), what it was for and the order
+docs/RESTART-WINDOW.md :: retarget :: > that worked: [archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md).
 # @run end
 
 # @run base=f3394fe4b515 file=docs/STREAMS.md
@@ -89,4 +104,7 @@ docs/STREAMS.md :: tighten :: | `content.derived` | Processor → Watcher *(live
 docs/STREAMS.md :: tighten :: | `info.watch-events` | Watcher → **Archiver** *(producer live since 2026-10-21 - CannObserv/watcher#369; consumer since 2026-11-03 - CannObserv/archiver#369, dispatching since F3, 2026-11-06 (CannObserv/archiver#465); contract CannObserv/cannobserv#563; design of record watcher's `docs/plans/2026-10-14-headless-watcher-and-cohort-boundaries-design.md`)* | fact, broadcast - `change_detected`, `watch_error` (the OK to ERROR edge), `watch_recovered`, and `check_rejected` (an `info.watch-check` rejection, by `command_id`), keyed on a minted `event_id` | `archiver.watch-events` (one per consuming service) | `XPENDING` + **undelivered age**, probed ahead of both ends (CannObserv/broker#93). **Dormant until seen**: Watcher ships first and its facts accumulate ungrouped, so absence is `group-missing` only once the group has existed. **Archiver creates it, at `0`** - never at `$` against a stream holding entries, which skips every earlier fact. **No retention cap**: nothing trims it, so no `XLEN` threshold - `maxmemory` is its only bound | `info.watch-events.dlq` - Archiver's to write, from the driver's `dead_letter` / **Archiver** | **retries indefinitely** - stated and coded: Watcher's drain holds the queue on `OOM`, never dead-letters (CannObserv/broker#157); not yet shown under `OOM`. **Never XTRIMmed, and the broker refuses it from day one**: no `+xtrim` selector names it, so nothing cuts under a group created later at `0` |
 docs/STREAMS.md :: tighten :: | `info.watch-check` | **Archiver** → Watcher *(consumer live first - CannObserv/watcher#371, read back 2026-10-22 (CannObserv/broker#115); issuer since F4, 2026-11-09 - CannObserv/archiver#482; contract CannObserv/cannobserv#564)* | command - `WatchCheckCommand`, a forced full fetch now. Outcome is a level on `info.watch-status` (`last_full_fetch_at` passing `requested_at`, plus `health`); a rejection is `check_rejected` on `info.watch-events` | `watcher.watch-check` (exactly one - competing consumers, `content.persist`'s posture) | `XPENDING` + **undelivered age**, probed ahead of both ends (CannObserv/broker#93). **Watcher creates the group** when its consumer starts, before Archiver's first command; against a stream already holding entries, at `0`, never `$`. A stream written without it is `group-missing` every tick - the go-live order inverted. **No retention cap**: nothing trims it, so no `XLEN` threshold - `maxmemory` is its only bound | `info.watch-check.dlq` - Watcher's to write, from the driver's `dead_letter` on a malformed command / **Watcher** | **retries indefinitely** - stated by CannObserv/archiver#370 (shipped in CannObserv/archiver#477), not yet shown under `OOM`. Outboxed to `changes_outbox` in its `watch_check_commands` row's transaction, drained in commit order, transient errors (connection, `OOM`, `NOPERM`) retried. One per click: a second command for a pending item is refused. No `MAXLEN` on the `XADD`, and not in Archiver's `XTRIM` allowlist, both pinned by its tests. **Never XTRIMmed, and the broker refuses it from day one**: no `+xtrim` selector names it, and Archiver holds `+xadd` alone, so the issuer can neither cap it nor take delivery in Watcher's group |
 docs/STREAMS.md :: tighten :: | `content.capture` | **Archiver** → Replicator *(consumer live first - CannObserv/replicator#138, 2026-10-26; issuer since 2026-11-11 - CannObserv/archiver#380, CannObserv/broker#116; contract CannObserv/cannobserv#571)* | command - `ContentCaptureCommand`: render a URL at a viewport, store the image in the temp tier. Outcomes (`capture_stored`, `capture_failed`) ride `content.artifacts` | `replicator.capture` (exactly one - competing consumers, `content.persist`'s posture) | `XPENDING` + **undelivered age**, probed ahead of both ends (CannObserv/broker#114), its threshold measured ([UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md)). **Replicator creates the group** before Archiver's first command, never at `$` against a stream holding entries; a stream written without it is `group-missing` every tick. **No retention cap**: nothing trims it, so no `XLEN` threshold - `maxmemory` is its only bound | `content.capture.dlq` - Replicator's to write, from the loop's `dead_letter` / **Replicator** | **retries indefinitely** - coded, not stated: the shared outbox drain, `OOM` exempt from its ceiling (CannObserv/broker#157); not yet shown under `OOM`. **Never XTRIMmed, and the broker refuses it from day one**: no `+xtrim` selector names it, and Archiver holds `+xadd` alone, so the issuer can neither cap it nor take delivery in Replicator's group |
+# CR 8: loss detection moved to LOSS-DETECTION.md in this run.
+docs/STREAMS.md :: retarget :: monitoring contracts, loss detection, *Mirrored constants* and *Who watches
+docs/STREAMS.md :: retarget :: what* - is [BUS-HEALTH.md](BUS-HEALTH.md). The `noeviction` contract is
 # @run end
