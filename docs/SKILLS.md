@@ -106,7 +106,8 @@ opts in for one ship.
   Claude Code stops a command at 10. Run `pr-merge.sh` in the background,
   or with `--timeout` under 600 and again on exit 4.
 - **Refusals (exit 5).** Required checks are strict, so a `BEHIND` PR is
-  refused: take *Update branch*, and the new head is what waits. A
+  refused: take *Update branch*, then pull the branch and run `pr-merge.sh`
+again with GitHub's new head, which nobody attested, so `pytest` runs in full. A
   `reviewDecision` of `REVIEW_REQUIRED` is refused too: the ruleset asks
   for 0 approvals, but `require_extra_approval_for_unattributed_changes` is
   on.
