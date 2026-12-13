@@ -1,0 +1,7 @@
+# Whether a PR merges itself on green CI (#177, gregoryfoster/skills#760).
+# on-green: one "ship it" waits for every check on the pushed head, merges
+# through pr-merge.sh with --match-head-commit, and runs the post-merge pass;
+# nobody reviews here. review (or no file) stops at "PR open". One word; an
+# unusable file is exit 2, never a default. Read from the primary checkout
+# (~/broker): docs/SKILLS.md, *Merge mode*.
+on-green
