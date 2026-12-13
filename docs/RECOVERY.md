@@ -31,10 +31,10 @@ a single-purpose node's loss presents as an idle cluster: participants connect,
 find nothing, and log nothing interesting.
 
 `appendonly yes` protects against a process restart, not against the disk.
-The AOF history is also shorter-lived than it looks: the base is 89 bytes and
-the incr file holds every write since the AOF was enabled, growing at a few MB
-a day, and `auto-aof-rewrite-min-size 64mb` will collapse it into a fresh base
-on its own within a couple of weeks of writing this. The 2026-09-10 incident
+The AOF history is also shorter-lived than it looks: every rewrite collapses it
+into a fresh base, on its own past `auto-aof-rewrite-min-size 64mb` and by hand
+in [RESTART-WINDOW.md](RESTART-WINDOW.md)'s step 1a-bis, and the incr file
+holds only the writes since. The 2026-09-10 incident
 was recovered by replaying that history; that was margin, not design.
 
 ---
@@ -394,35 +394,12 @@ for a release whose file is unreadable or empty (broker#105).
 
 ## Provisioning the bucket and the writer
 
-**Done 2026-09-10.** The writer is the account the block below creates,
-`co-broker-backup` in project `co-gcs`; the block is kept as it was run, for the
-next cluster. Run it from a workstation with `roles/storage.admin`: the node's
-identity cannot read the bucket's own metadata, so the location and the
-lifecycle rule are verifiable only from there (the same blindness replicator's
-writer has). The one value this record does not carry is the location - it was
-created to match `co-gcs-blobs`, and the node cannot read it back; the
-`describe` at the end of the block is where to confirm both it and the rule.
-
-```bash
-PROJECT=co-gcs
-BUCKET=co-gcs-broker-backup
-SA=co-broker-backup
-
-gcloud storage buckets create "gs://$BUCKET" --project="$PROJECT" --location=<same as co-gcs-blobs> \
-    --uniform-bucket-level-access --public-access-prevention
-printf '{"rule":[{"action":{"type":"Delete"},"condition":{"age":30}}]}\n' > /tmp/lifecycle.json
-gcloud storage buckets update "gs://$BUCKET" --lifecycle-file=/tmp/lifecycle.json
-gcloud storage buckets describe "gs://$BUCKET" --format="yaml(location, lifecycle_config)"
-#   those are `gcloud storage`'s key names; the API's camelCase spellings print nothing rather than erroring
-
-gcloud iam service-accounts create "$SA" --project="$PROJECT" --display-name="co-broker RDB backup writer"
-for role in roles/storage.objectCreator roles/storage.objectViewer; do
-    gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
-        --member="serviceAccount:$SA@$PROJECT.iam.gserviceaccount.com" --role="$role"
-done
-gcloud iam service-accounts keys create co-broker-backup.json \
-    --iam-account="$SA@$PROJECT.iam.gserviceaccount.com"
-```
+**Done 2026-09-10**: the bucket `co-gcs-broker-backup` and its writer
+`co-broker-backup`, in project `co-gcs`. The block that made both, as run and
+kept for the next cluster (its last command mints a writer key, the one below):
+[archive/RECOVERY-BUCKET-PROVISIONING.md](archive/RECOVERY-BUCKET-PROVISIONING.md).
+The bucket's location and lifecycle rule are readable only from a workstation
+with `roles/storage.admin`, by that record's `describe`.
 
 Two predefined roles rather than replicator's custom one, because the backup
 needs no `update`: `objectCreator` is `create` alone, `objectViewer` is `get`
