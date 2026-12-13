@@ -106,8 +106,8 @@ command from that section lands there instead.
 For most commands that is harmless pollution. For the one this epic itself
 recorded, it is catastrophic: **broker#1 D4 said "flush `db15`", that flush was
 done on 2026-09-08, and `FLUSHDB` sat in the AOF until this step purged it.**
-Under `databases 1` it replays as a full wipe of db0, and everything written
-before it is gone. Only entries appended *after* the flush survive.
+Under `databases 1` it would have replayed as a full wipe of db0, keeping only
+entries appended *after* the flush.
 
 So the two halves of R4's fix are hostile in this order and safe in the other.
 Purge the history first, as `acladmin` (how 2026-09-10's window opened instead:
