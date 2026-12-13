@@ -6,10 +6,9 @@ and who drains its DLQ is [STREAMS.md](STREAMS.md) - including the table whose
 `Health primitive` column this file expands. Its `Producer durability under OOM`
 column is expanded in [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md); the probe's
 `backup` and `persistence` findings are [RECOVERY.md](RECOVERY.md)'s; the drain
-roles and procedure are [DLQ-DRAINING.md](DLQ-DRAINING.md).
-
-Moved out of STREAMS.md on 2026-09-11, when the two together ran past the
-per-doc context budget.
+roles and procedure are [DLQ-DRAINING.md](DLQ-DRAINING.md), and the loss checks [LOSS-DETECTION.md](LOSS-DETECTION.md).
+How the checks came to be shaped as they are:
+[archive/BUS-HEALTH-HISTORY.md](archive/BUS-HEALTH-HISTORY.md).
 
 ## Per-stream monitoring contracts
 
@@ -99,11 +98,7 @@ Per tick it probes:
   length threshold**: nothing trims
   them, so there is no cap to mirror and a breach could only mean traffic grew.
   `maxmemory` is their only bound and the memory check above is the finding for
-  it, naming the longest streams when it fires. Until CannObserv/broker#60 four
-  of them borrowed the 110k, which archiver's `trim_topics` allowlist
-  (CannObserv/archiver#239) never applied to them - and the `maxmemory`
-  derivation on CannObserv/archiver#231 summed those borrowed numbers as
-  retention. [STREAMS.md](STREAMS.md) marks each row
+  it, naming the longest streams when it fires. [STREAMS.md](STREAMS.md) marks each row
   **No retention cap**, and a test holds the probe to it;
 - last-entry age for the groupless streams (15 min for the two `*/5` LWW
   streams; 2h for `info.registry`'s hourly snapshot, skipped while the stream
@@ -119,11 +114,8 @@ Per tick it probes:
   declared before its ends ship - WARN on non-zero
   across two consecutive ticks, with the count carried in
   `StateDirectory=broker-bus-health`. `provisioner.revisions` alone takes an
-  entry age instead (*Pending age* below). Widened from
-  Archiver's two by CannObserv/broker#1 Phase 5: the exclusion was inherited
-  from a probe running on Archiver's own host, where a downstream service's
-  group lag was plausibly its own alerting problem. On a neutral node it is not
-  - nobody else watches these, and this is the one place that can;
+  entry age instead (*Pending age* below). Nobody else watches these groups,
+  and this is the one place that can;
 - **a consumer group that does not exist** on one of those ten streams
   (`group-missing`) - absent from the stream's `XINFO GROUPS` reply, so its lag
   cannot be read at all and a stalled consumer is invisible to the rule above.
@@ -183,13 +175,8 @@ Per tick it probes:
   is the AOF's headroom, and is the check whose meaning the move restored.
   What else shares `/`: [HOST-DISK.md](HOST-DISK.md).
 
-`content.blobs` carries a group row and nothing else. The unqualified "never
-`content.blobs`" rule was Archiver's *role* boundary and a neutral node has no
-role to be out of bounds of, so `watcher.blobs` is probed like any other group.
-What survives is the half that was never about roles: this repo owns no
-retention cap for that stream, so it states no opinion on its length or its age
-- neither the fact cap nor the LWW cap governs it, and inventing a threshold
-with no owner is how a probe starts crying wolf.
+`content.blobs` carries a group row and nothing else: this repo owns no
+retention cap for it, so it states no opinion on its length or its age.
 
 The processing pair (CannObserv/broker#62) takes those two postures, one each.
 `content.derived` carries a group row and nothing else, as `content.blobs`
@@ -250,55 +237,10 @@ The probe's own two checks on them - the 75% warning and the
 
 ## Detecting loss - the one check that is not an upper bound
 
-Every other threshold in the probe is a ceiling: length against a retention cap,
-memory against `maxmemory`, DLQ depth against zero, disk against a fraction. So
-until CannObserv/broker#10, **a broker that had lost data looked healthier than
-one under load.** That was not hypothetical - a `databases 1` restart on
-2026-09-10 replayed a historical `FLUSHDB` against db0, the broker came up
-holding 4% of its entries, and the probe ticked twice reporting
-`finding_count: 0`, correctly by its own rules.
-
-**Length cannot be the signal.** `info.changes` rides archiver's periodic
-`XTRIM` and the two LWW streams sit at a producer-side `maxlen`, so both shrink
-as normal operation, and a percentage threshold would either miss a wipe or
-fire on them.
-
-**`entries-added` is what separates them.** It is monotonic for the life of a
-stream *object*: a trim removes entries while it keeps climbing, and it can only
-fall if the stream was destroyed and recreated. Verified against Redis 7.0.15
-rather than assumed:
-
-| Operation | `length` | `entries-added` |
-|---|---|---|
-| 50 x `XADD` | 50 | 50 |
-| `XTRIM MAXLEN 10` | **10** | **50** - unchanged, so no finding |
-| `FLUSHDB` then one `XADD` | 1 | **1** - went backwards, so a finding |
-
-A `FLUSHDB`, a `FLUSHALL`, a restore from a stale snapshot and a `DEL` followed
-by a fresh `XADD` are indistinguishable from here, which is the point: the probe
-is not diagnosing a cause, it is refusing to call an empty broker healthy.
-
-`content.replicate` additionally gets the cheaper rule - it is carved out of
-every trim path, so **any** decrease in its length is a fault.
-
-**`info.registry` gets a precise one** (`entries-removed`, CannObserv/broker#42).
-Its only removal is archiver's `XADD MAXLEN` - nobody can `XTRIM` it since
-CannObserv/broker#41 or holds `+xdel` on it - and `MAXLEN ~ N` never leaves
-fewer than N. So `entries-added - length`, every entry ever removed, rising
-between ticks while the stream is under `REGISTRY_PRODUCER_MAXLEN` is a fault,
-even when growth hid it from the length. The rise has no threshold: the 2,605
-a hand-run trim took on 2026-09-08 (CannObserv/archiver#247) is a constant
-baseline. `max-deleted-entry-id` names the removal: `XTRIM` leaves it `0-0`
-and `XDEL` moves it (7.0.15). The cap bounds the scope because the ceiling
-cannot: cap + 10% sits above where `MAXLEN ~` holds the stream, so unbounded,
-every trim at the cap would be a finding. A floored cap is read as an upper
-bound, so it is never the scope: the LWW streams get none, and the registry's
-stays its default ([LWW-CAP.md](LWW-CAP.md), CannObserv/broker#139).
-
-Both baselines are carried between oneshot runs in the same `StateDirectory`
-file as the pending counters, under `@`-prefixed keys, and an unreachable broker
-passes them through untouched - otherwise the tick after an outage would compare
-against nothing and a wipe *during* the outage would go unseen.
+Why `entries-added` going backwards is the one check here that is not a
+ceiling, the cheaper `content.replicate` rule and the precise `info.registry`
+one beside it, and the baselines carried between runs:
+[LOSS-DETECTION.md](LOSS-DETECTION.md).
 
 ## Mirrored constants - the cost of the repo split
 
@@ -322,10 +264,6 @@ of:
 | `PROVISIONER_RECLAIM_MIN_IDLE_SECONDS` (600), `PROVISIONER_RECLAIM_INTERVAL_SECONDS` (60) | provisioner's `reclaim_min_idle_ms` and `reclaim_interval_s` settings. Movers: `PROVISIONER_RECLAIM_MIN_IDLE_MS`, `PROVISIONER_RECLAIM_INTERVAL_S`, `/etc/provisioner/consumer.env` (neither set, 2026-10-12). The three sum to `provisioner.revisions`' entry-age threshold, 660 s: an entry still pending after one full reclaim cycle |
 | `FETCH_HANDLER_CEILING_SECONDS` (160) | Replicator's stop-budget sum for one fetch handler, `tests/test_deploy.py` at `9fcd33b`: a poll and its pacing bound (`REPLICATOR_READ_BLOCK_MS`, 5 s each), the whole-fetch deadline a render runs within (`REPLICATOR_MAX_FETCH_SECONDS`, 120 s, CannObserv/replicator#138) and the store (`REPLICATOR_BLOB_TIMEOUT_SECONDS`, 30 s). Movers: those three in `/etc/replicator/.env`. Doubled into the 320 s undelivered threshold of `replicator.fetch` and `replicator.capture`, the handler in flight plus one reclaim (CannObserv/broker#114, #117) |
 | `DLQ_DRAINERS` (who triages each `*.dlq`) | the `DLQ (writer / drainer)` column of [STREAMS.md](STREAMS.md), the rule in [DLQ-DRAINING.md](DLQ-DRAINING.md) - an assignment, so it has no computable source; the keys are still derived through co-core's `dlq_name()` |
-
-`LWW_PRODUCER_MAXLEN` was already a mirror before the split - there was never an
-import to lose - which is why the pattern was tolerable enough to extend to the
-other two caps.
 
 **Only a raised cap fails safe.** Raised at home and not here, the threshold
 goes stale-*low* and warns early. Lowered, it goes stale-*high* and can hide the
