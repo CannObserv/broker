@@ -34,8 +34,8 @@ find nothing, and log nothing interesting.
 The AOF history is also shorter-lived than it looks: every rewrite collapses it
 into a fresh base, on its own past `auto-aof-rewrite-min-size 64mb` and by hand
 in [RESTART-WINDOW.md](RESTART-WINDOW.md)'s step 1a-bis, and the incr file
-holds only the writes since. The 2026-09-10 incident
-was recovered by replaying that history; that was margin, not design.
+holds only the writes since. The 2026-09-10 incident was recovered by replaying
+a history no rewrite had yet collapsed; that was margin, not design.
 
 ---
 
