@@ -7,8 +7,8 @@ enabled.
 The cutover's own steps - the passwords, the dry run, steps 2 to 4 and the
 `nopass` trap - are [ACL-CUTOVER.md](ACL-CUTOVER.md).
 
-> History - the first window (2026-09-10), what it was for and the order
-> that worked: [archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md).
+> History - the first window (2026-09-10), what it was for, the order that
+> worked, and two passages the cutover's window needed: [archive/RESTART-WINDOW-HISTORY.md](archive/RESTART-WINDOW-HISTORY.md).
 >
 > `default` was the identity of the first window. Since CannObserv/broker#52
 > it is a tombstone - `off`, a password nobody holds, and no grant but the
