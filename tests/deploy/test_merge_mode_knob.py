@@ -15,6 +15,12 @@ ruleset*). So this pins the render to the knob, as the installer's
 ``--check`` does when it reports a ``direct`` render under a ``pr`` knob as
 ``STALE``. The installer reads the primary checkout's knob, not this tree's,
 so it is not run here: a pure read of both files, run everywhere.
+
+``.skills/pr_merge`` reads ``on-green`` (#177, gregoryfoster/skills#760): one
+"ship it" waits for every check on the pushed head to end green, merges with
+``--match-head-commit`` through ``pr-merge.sh``, and runs the post-merge pass.
+Absent, it would mean ``review``, and the PR pass would stop at "PR open"
+again with nobody to review it. It is read from the primary checkout too.
 """
 
 from __future__ import annotations
@@ -24,12 +30,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 KNOB = REPO / ".skills" / "merge_mode"
+PR_MERGE = REPO / ".skills" / "pr_merge"
 CADENCE = REPO / ".github" / "workflows" / "context-cadence.yml"
 
 
 def _words(text: str) -> list[str]:
-    """The knob's words, by ``merge-mode.sh``'s grammar: one word expected;
-    blank lines and whole-line ``#`` comments ignored."""
+    """A knob's words, by ``merge-mode.sh``'s grammar, which ``pr-merge.sh
+    mode`` shares: one word expected; blank lines and whole-line ``#``
+    comments ignored."""
     words: list[str] = []
     for line in text.splitlines():
         stripped = line.strip()
@@ -41,6 +49,11 @@ def _words(text: str) -> list[str]:
 def test_the_knob_reads_pr():
     assert KNOB.is_file(), ".skills/merge_mode is gone: every ship pushes to main"
     assert _words(KNOB.read_text()) == ["pr"]
+
+
+def test_pr_merge_reads_on_green():
+    assert PR_MERGE.is_file(), ".skills/pr_merge is gone: the PR pass stops at 'PR open' (review)"
+    assert _words(PR_MERGE.read_text()) == ["on-green"]
 
 
 def test_the_cadence_is_rendered_for_pr():

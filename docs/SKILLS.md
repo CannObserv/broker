@@ -85,6 +85,35 @@ as committed, on `main`.
 `tests/deploy/test_merge_mode_knob.py` pins the knob and the cadence's `pr`
 render together.
 
+**`.skills/pr_merge` holds `on-green` (#177, gregoryfoster/skills#760).**
+Nobody reviews here, and the operator merged on green CI, so one "ship it"
+now does both passes. After the PR pass,
+`bash skills/shipping-work/scripts/pr-merge.sh merge <pr> <sha>` waits for
+every check run and status on the pushed head to end `success`, `skipped` or
+`neutral` and merges with `--match-head-commit <sha>`. On its exit 0 the
+post-merge pass follows in the same ship. Its last line is
+`merged <method> <merge-sha> <deleteBranchOnMerge>`. `pr-merge.sh mode` reads
+`~/broker`'s copy, like `merge_mode`. An absent file means `review` (stop at
+"PR open"); an unusable one is exit 2, never either word. "ship it and merge"
+opts in for one ship.
+
+- **The deploy stays an offer**: Step 8's, through `.skills/deploy_command`.
+  A merge on green deploys nothing by itself.
+- **An attested head counts as green**: `gate/local` is `success` and `pytest`
+  is skipped by design (*The local-gate knob*). The full suite runs in the
+  merge commit's push run, so name that run in the report.
+- **The wait outlives the Bash tool.** It is 30 minutes by default, and
+  Claude Code stops a command at 10. Run `pr-merge.sh` in the background,
+  or with `--timeout` under 600 and again on exit 4.
+- **Refusals (exit 5).** Required checks are strict, so a `BEHIND` PR is
+  refused: take *Update branch*, then pull the branch and run `pr-merge.sh`
+  again with GitHub's new head. Nobody attested it, so `pytest` runs in
+  full. A `reviewDecision` of `REVIEW_REQUIRED` is refused too. The ruleset asks
+  for 0 approvals, but `require_extra_approval_for_unattributed_changes` is
+  on and can still set one (it set none on #170, #172 or #174).
+- **Exit 3, "no checks" on the head,** gets asked about. It is never
+  assumed green; `--allow-no-checks` only follows a yes.
+
 ## Context cadence
 
 `.github/workflows/context-cadence.yml` measures the agent-context surface
