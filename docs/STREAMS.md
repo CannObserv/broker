@@ -14,8 +14,8 @@ a row names a service's constant or module, that is a pointer across a repo
 boundary, and the pointer is the only thing keeping the two in step.
 
 How each stream is monitored - the probe and its thresholds, the per-stream
-monitoring contracts, loss detection, *Mirrored constants* and *Who watches
-what* - is [BUS-HEALTH.md](BUS-HEALTH.md). The `noeviction` contract is
+monitoring contracts, *Mirrored constants* and *Who watches what* - is
+[BUS-HEALTH.md](BUS-HEALTH.md); loss detection, [LOSS-DETECTION.md](LOSS-DETECTION.md). The `noeviction` contract is
 [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md).
 
 ## Streams on this broker

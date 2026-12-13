@@ -137,7 +137,7 @@ Per tick it probes:
     groups. That case follows a `stream-reset` finding on the same stream - on
     the same tick if the stream was recreated between two ticks, on an earlier
     one if a tick caught it absent - and the two together are the signature
-    (*Detecting loss* below).
+    ([LOSS-DETECTION.md](LOSS-DETECTION.md)).
 
   Only a stream that exists is checked - one nothing has written yet is
   dormant, not a fault. Both headless-Watcher streams are, from their
@@ -165,7 +165,7 @@ Per tick it probes:
   named and the entries captured; see [DLQ-DRAINING.md](DLQ-DRAINING.md), whose
   *What the probe reports on a queue* holds the disposal primitive;
 - **`entries-added` going backwards on any stream** - the one check here that is
-  not an upper bound. See *Detecting loss* below. On a **dead-letter queue** it
+  not an upper bound: [LOSS-DETECTION.md](LOSS-DETECTION.md). On a **dead-letter queue** it
   means the queue was deleted rather than drained, so any evidence dump still on
   disk describes a stream that no longer exists;
 - **a `*.dlq` key a tick's `SCAN` no longer returns** (`stream-reset`), and

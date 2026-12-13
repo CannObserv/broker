@@ -23,7 +23,12 @@
     {
       "name": "bus-health-contract",
       "path": "./docs/BUS-HEALTH.md",
-      "description": "The WARN-only health probe: per-stream retention contracts and their mirrored constants, stream, group, DLQ, loss, memory, disk and backup-freshness checks."
+      "description": "The WARN-only health probe: per-stream retention contracts and their mirrored constants, stream, group, DLQ, memory, disk and backup-freshness checks."
+    },
+    {
+      "name": "loss-detection-doc",
+      "path": "./docs/LOSS-DETECTION.md",
+      "description": "The probe's loss checks: why entries-added going backwards tells a wipe from a trim (stream-reset), the never-trimmed streams' stream-shrank, info.registry's entries-removed, and the baselines carried between runs."
     },
     {
       "name": "lww-cap-doc",

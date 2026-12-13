@@ -113,7 +113,7 @@ tuning pass moves off `noeviction`, that trade has to be made deliberately, and
 (CannObserv/archiver#234). Eviction takes a whole key, so `info.registry` comes
 back with the next delta but not its replay-from-`0-0` floor, and a consumer
 booting before the next snapshot converges to a partial set and **reports
-success**. *Detecting loss* flags the reset after the fact; the wrong answer is
+success**. [LOSS-DETECTION.md](LOSS-DETECTION.md) flags the reset after the fact; the wrong answer is
 in the consumer. The dedupe keys cost re-work; this costs correctness.
 
 All three claims are checked rather than trusted, and the third is the one
