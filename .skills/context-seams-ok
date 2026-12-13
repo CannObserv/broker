@@ -216,3 +216,38 @@ scripts/deploy.sh :: "(docs/RESTART-WINDOW.md), and tests/deploy compares it wit
 tests/deploy/test_node_engine.py :: assert {"docs/RESTART-WINDOW.md", "docs/RECOVERY.md", "deploy/README.md"} <= runbooks
 tests/deploy/test_runbook_helpers.py :: "docs/RESTART-WINDOW.md": 1,
 # @run end
+
+# @run base=f3394fe4b515 file=docs/BUS-HEALTH.md
+# 2026-12-13 #167: *Detecting loss* split to docs/LOSS-DETECTION.md, history to
+# docs/archive/BUS-HEALTH-HISTORY.md. Each hit names what stayed - the probe,
+# *Pending age*, *Mirrored constants*, the two-tick rule, the file - or is the
+# new doc's own pointer back.
+docs/DLQ-DRAINING.md :: [BUS-HEALTH.md](BUS-HEALTH.md)'s probe reports:
+docs/HOST-DISK.md :: [BUS-HEALTH.md](BUS-HEALTH.md)) is about Redis's AOF headroom
+docs/LOSS-DETECTION.md :: that raises them is [BUS-HEALTH.md](BUS-HEALTH.md).
+docs/LOSS-DETECTION.md :: Split out of BUS-HEALTH.md in CannObserv/broker#167
+docs/RESTART-WINDOW.md :: count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*).
+docs/STREAMS.md :: takes **pending age** instead ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*)
+deploy/redis-acl.conf :: # (../docs/BUS-HEALTH.md, "Pending age").
+scripts/deploy.sh :: # an in-flight entry as stuck (the two-tick pending rule, docs/BUS-HEALTH.md).
+src/broker/bus_health.py :: 'every reclaim resets it; see docs/BUS-HEALTH.md, "Pending age"',
+tests/deploy/test_deploy.py :: reads an in-flight entry as stuck (docs/BUS-HEALTH.md)."""
+tests/test_bus_health.py :: up: each term a mirror naming its movers (`docs/BUS-HEALTH.md`, "Mirrored
+tests/test_bus_health.py :: (docs/BUS-HEALTH.md, "Mirrored constants"; CannObserv/broker#94)."""
+tests/test_drift.py :: world.lag(hours=72, files=["docs/BUS-HEALTH.md", "deploy/redis-acl.conf"])
+docs/STREAMS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); loss detection, [LOSS-DETECTION.md](LOSS-DETECTION.md).
+# @run end
+
+# @run base=f3394fe4b515 file=docs/RECOVERY.md
+# 2026-12-13 #167: the bucket's gcloud record left for docs/archive/; the
+# helpers' copy at step 4 stayed.
+docs/NODE-CREDENTIALS.md :: RECOVERY.md step 4, deploy/README.md, and the rotation above
+# @run end
+
+# @run base=f3394fe4b515 file=docs/RESTART-WINDOW.md
+# 2026-12-13 #167: two cutover-era passages left for docs/archive/; the helpers,
+# step 1a-bis and step 1d stayed.
+docs/NODE-CREDENTIALS.md :: Each runbook that needs them carries its own copy - RESTART-WINDOW.md,
+docs/RECOVERY.md :: in [RESTART-WINDOW.md](RESTART-WINDOW.md)'s step 1a-bis, and the incr file
+docs/RECOVERY.md :: # The server's own log is the file, not the journal (docs/RESTART-WINDOW.md, 1d).
+# @run end

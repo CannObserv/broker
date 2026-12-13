@@ -178,9 +178,7 @@ unified `shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
 ## Related
 
 - CannObserv/broker#1 - the relocation epic, closed 2026-09-15. What landed
-  after it on the grants and reads (#14, #29, #34, #59, #41, #43, #78), and the
-  history of #62, #64 (`content.persist` live 2026-10-01, #76), #75, #52, #53,
-  #93 and archiver#251: [README.md](README.md), *Provenance*.
+  after it, grant by grant and stream by stream: [README.md](README.md), *Provenance*.
 - CannObserv/watcher#319 - the other end of #44's mirror: [docs/LWW-CAP.md](docs/LWW-CAP.md).
 
 ## Detail Docs
@@ -191,8 +189,9 @@ unified `shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
 - [docs/NETWORK-PATHS.md](docs/NETWORK-PATHS.md) - where each participant runs, its measured latency and path, the accepted DERP risk, reconnects, the node's public DNS through tailscaled (#159)
 - [docs/CONSUMER-REGISTRATIONS.md](docs/CONSUMER-REGISTRATIONS.md) - the one-time reap of orphaned consumer registrations, and why it cannot recur
 - [docs/BUS-HEALTH.md](docs/BUS-HEALTH.md) - changing the probe or reading a finding: its stream, memory, DLQ, loss and disk checks, and why
+- [docs/LOSS-DETECTION.md](docs/LOSS-DETECTION.md) - a `stream-reset`, `stream-shrank` or `entries-removed` finding: a trim or a wipe
 - [docs/LWW-CAP.md](docs/LWW-CAP.md) - full-set length thresholds, read off the stream
-- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: that all three producers survive it, and why `noeviction` is load-bearing beyond refusing writes
+- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: broker#1 R5's three producers survive it, Processor by reclaim; why `noeviction` is load-bearing beyond refusing writes
 - [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading: why `pending`, `lag` and `idle` are each blind to it, and what the probe compares instead
 - [docs/HOST-DISK.md](docs/HOST-DISK.md) - what else fills `/`, and the disk GC that prunes it
 - [docs/RECOVERY.md](docs/RECOVERY.md) - losing the node or its data: the backup and its findings, the restore

@@ -47,3 +47,23 @@ the directive: the capped streams need ~92 MB, and the rest of the cap is runway
 for the five streams nothing trims (broker#60). It is live-settable via
 `CONFIG SET` anyway, so it never needs a window, and changing it stays a joint
 decision with archiver (*the OOM seam*).
+
+## The cutover's window, after it
+
+Moved out of the runbook in CannObserv/broker#167, to keep it inside its
+context budget. Both describe the window the cutover needed, which has had no
+successor since CannObserv/broker#52; [ACL-CUTOVER.md](../ACL-CUTOVER.md),
+step 4, holds the ordering for a new cluster.
+
+Step 1d, after its `pytest` line:
+
+**No failure is expected.** Until CannObserv/broker#52 two were - `default`
+was live `on` for the window against a tracked file that says `off` - and they
+were the finding if they survived the close. There is no window state now, so
+`default` live `on` is drift, whenever it is seen.
+
+*What not to do*:
+
+- **Do not do step 4 before steps 2 and 3.** `user default off` with any client
+  still on `default:` locks that client out. `CLIENT LIST` grouped by `user=`
+  is the check, and it showed zero `default` connections before the flip.

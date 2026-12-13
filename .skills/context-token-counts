@@ -3,22 +3,23 @@
 # The offline estimators prefer a file's own last exact measurement to the
 # repo-wide figure in .skills/context-token-ratio, falling back to it for a
 # file never counted exactly or since drifted far from the size recorded here.
-13984 5846 AGENTS.md
+14007 5864 AGENTS.md
 21879 8697 docs/ACL-CUTOVER.md
-23980 9824 docs/BUS-HEALTH.md
+20376 8450 docs/BUS-HEALTH.md
 12525 5090 docs/CI.md
 4205 1598 docs/CONSUMER-REGISTRATIONS.md
 9084 3583 docs/DLQ-DRAINING.md
 7555 3196 docs/HOST-DISK.md
 5044 2033 docs/INCIDENT-2026-09-10.md
+3621 1476 docs/LOSS-DETECTION.md
 12086 4722 docs/LWW-CAP.md
-8460 3186 docs/MEMORY-PROTECTION.md
+8901 3375 docs/MEMORY-PROTECTION.md
 16791 6876 docs/NETWORK-PATHS.md
 10369 4504 docs/NODE-CREDENTIALS.md
 4357 1706 docs/NON-STREAM-KEYS.md
-24682 9817 docs/RECOVERY.md
-23135 9311 docs/RESTART-WINDOW.md
+23444 9321 docs/RECOVERY.md
+22712 9163 docs/RESTART-WINDOW.md
 13707 5431 docs/SKILLS.md
 11173 4163 docs/SOCRATICODE.md
-24492 9754 docs/STREAMS.md
+23573 9377 docs/STREAMS.md
 10547 4008 docs/UNDELIVERED-CONSUMERS.md
