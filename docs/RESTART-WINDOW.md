@@ -105,9 +105,9 @@ command from that section lands there instead.
 
 For most commands that is harmless pollution. For the one this epic itself
 recorded, it is catastrophic: **broker#1 D4 said "flush `db15`", that flush was
-done on 2026-09-08, and `FLUSHDB` is now sitting in the AOF.** Under
-`databases 1` it replays as a full wipe of db0, and everything written before it
-is gone. Only entries appended *after* the flush survive.
+done on 2026-09-08, and `FLUSHDB` sat in the AOF until this step purged it.**
+Under `databases 1` it replays as a full wipe of db0, and everything written
+before it is gone. Only entries appended *after* the flush survive.
 
 So the two halves of R4's fix are hostile in this order and safe in the other.
 Purge the history first, as `acladmin` (how 2026-09-10's window opened instead:
@@ -153,8 +153,8 @@ rcli acladmin INFO persistence \
 #   aof_rewrite_in_progress:0
 #   aof_last_bgrewrite_status:ok    <- also what a server that never rewrote reports; proves nothing alone
 sudo ls -la /var/lib/valkey/appendonlydir/
-#   appendonly.aof.<n+1>.base.rdb at roughly the dataset's size (~500 KB today; the old base was
-#   89 bytes) and a near-empty incr. THE BASE NUMBER ADVANCING IS THE CHECK.
+#   appendonly.aof.<n+1>.base.rdb at roughly the dataset's size and a near-empty incr.
+#   THE BASE NUMBER ADVANCING IS THE CHECK.
 ```
 
 The rewrite regenerates the base from the current in-memory dataset, which
@@ -282,10 +282,8 @@ set -a; . /etc/broker/.env; set +a
 uv run pytest tests/deploy -q                    # the live-config test now covers both new directives
 ```
 
-**No failure is expected.** Until CannObserv/broker#52 two were - `default`
-was live `on` for the window against a tracked file that says `off` - and they
-were the finding if they survived the close. There is no window state now, so
-`default` live `on` is drift, whenever it is seen.
+**No failure is expected.** There is no window state, so `default` live `on`
+is drift, whenever it is seen.
 
 **Read the diff, do not eyeball the numbers.** The two LWW streams move on their
 own - `info.watch-status` grows on the `*/5` republish and
@@ -371,9 +369,6 @@ data*).
   with it (#85; `deploy/redis-acl.conf`).
 - **Do not grant `archiver` `~content.blobs`** to make an error go away. That
   omission is the entire reason this file exists.
-- **Do not do step 4 before steps 2 and 3.** `user default off` with any client
-  still on `default:` locks that client out. `CLIENT LIST` grouped by `user=`
-  is the check, and it showed zero `default` connections before the flip.
 - **Do not re-enable `default` for a window.** Until CannObserv/broker#52 that
   was the opening move, because nothing else could `CONFIG SET save ""` when a
   restart came up wrong. `acladmin` can, and `default` grants no read command
