@@ -108,9 +108,10 @@ opts in for one ship.
 - **Refusals (exit 5).** A PR behind `main` isn't refused: required checks
   are not strict since #182, so GitHub reads it `CLEAN` (#180 merged 12
   behind). A `BEHIND` refusal means the ruleset changed: read it before taking
-  *Update branch*. A conflict is refused. A `reviewDecision` of `REVIEW_REQUIRED` is refused too. The ruleset asks
-  for 0 approvals, but `require_extra_approval_for_unattributed_changes` is
-  on and can still set one (it set none on #170, #172 or #174).
+  *Update branch*. A conflict is refused. A `reviewDecision` of
+  `REVIEW_REQUIRED` is refused too. The ruleset asks for 0 approvals, but
+  `require_extra_approval_for_unattributed_changes` is on and can still set
+  one (it set none on #170, #172 or #174).
 - **Exit 3, "no checks" on the head,** gets asked about. It is never
   assumed green; `--allow-no-checks` only follows a yes.
 
