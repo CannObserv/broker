@@ -147,10 +147,10 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
   time; a merge that lands a row in between leaves them describing the wrong
   predecessor (CannObserv/broker#56, gregoryfoster/skills#325). The run warns
   on it (`--repair --dry-run`). Fix on a branch cut from current `main`:
-  `record-telemetry.sh --repair`, committed on its own. Nothing makes it merge
-  before `main` moves on since #182 (strict never did: *Update branch* is a
-  merge too); a row landing first shows in the next cadence's warning, and
-  gets another `--repair`.
+  `record-telemetry.sh --repair`, committed on its own. Merge it before `main`
+  moves on; nothing enforces that, and strict never did (*Update branch* is a
+  merge too, #182). A row that lands first shows in the next cadence's warning
+  and gets another `--repair`.
   After merging or rebasing `main` into a curation branch, run it there too.
   Rewrite a run's own row with `--amend`, never by hand.
 - **The workflow is generated.** Re-run the installer rather than editing it.
