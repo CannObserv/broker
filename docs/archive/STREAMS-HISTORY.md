@@ -33,3 +33,12 @@ annotation its cell carried at `d54a9cc`, verbatim.
   *(consumer live first - CannObserv/watcher#371, read back 2026-10-22 (CannObserv/broker#115); issuer since F4, 2026-11-09 - CannObserv/archiver#482; contract CannObserv/cannobserv#564)*
 - `content.capture`, **Archiver** → Replicator:
   *(consumer live first - CannObserv/replicator#138, 2026-10-26; issuer since 2026-11-11 - CannObserv/archiver#380, CannObserv/broker#116; contract CannObserv/cannobserv#571)*
+
+## The processing pair leaves shadow
+
+The shadow phase the `content.process` and `content.derived` annotations
+record ended before they moved here: Watcher switched to processor-decided
+extraction in CannObserv/watcher#326 (closed 2026-10-09), and
+CannObserv/watcher#350 (closed 2026-10-10) deleted its local extraction, the
+`WATCHER_EXTRACT_MODE` variable and the shadow leg. STREAMS.md kept "in
+shadow" until CannObserv/broker#176's review.
