@@ -105,10 +105,10 @@ opts in for one ship.
 - **The wait outlives the Bash tool.** It is 30 minutes by default, and
   Claude Code stops a command at 10. Run `pr-merge.sh` in the background,
   or with `--timeout` under 600 and again on exit 4.
-- **Refusals (exit 5).** Required checks are strict, so a `BEHIND` PR is
-  refused: take *Update branch*, then pull the branch and run `pr-merge.sh`
-  again with GitHub's new head. Nobody attested it, so `pytest` runs in
-  full. A `reviewDecision` of `REVIEW_REQUIRED` is refused too. The ruleset asks
+- **Refusals (exit 5).** A PR behind `main` isn't refused: required checks
+  are not strict since #182, so GitHub reads it `CLEAN` (#180 merged 12
+  behind). A `BEHIND` refusal means the ruleset changed: read it before taking
+  *Update branch*. A conflict is refused. A `reviewDecision` of `REVIEW_REQUIRED` is refused too. The ruleset asks
   for 0 approvals, but `require_extra_approval_for_unattributed_changes` is
   on and can still set one (it set none on #170, #172 or #174).
 - **Exit 3, "no checks" on the head,** gets asked about. It is never
@@ -146,8 +146,11 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
   and `delta_days` are computed against whatever row precedes it at append
   time; a merge that lands a row in between leaves them describing the wrong
   predecessor (CannObserv/broker#56, gregoryfoster/skills#325). The run warns
-  on it (`--repair --dry-run`). Fix on a branch cut from current `main`, merged
-  before `main` moves on: `record-telemetry.sh --repair`, committed on its own.
+  on it (`--repair --dry-run`). Fix on a branch cut from current `main`:
+  `record-telemetry.sh --repair`, committed on its own. Nothing makes it merge
+  before `main` moves on since #182 (strict never did: *Update branch* is a
+  merge too); a row landing first shows in the next cadence's warning, and
+  gets another `--repair`.
   After merging or rebasing `main` into a curation branch, run it there too.
   Rewrite a run's own row with `--amend`, never by hand.
 - **The workflow is generated.** Re-run the installer rather than editing it.

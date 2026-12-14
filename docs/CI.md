@@ -91,20 +91,33 @@ the bump's fault, so a red there is fixed on the CI side, not by taking the bump
 
 ```bash
 # Read the action's release notes, not just the diff: a major can change inputs.
-gh pr comment <N> --body "@dependabot rebase"   # only if main moved; wait for the force-push
+gh pr comment <N> --body "@dependabot rebase"   # only on a conflict; wait for the force-push
 gh pr checks <N> --watch                        # green on the head that merges
 # the PR's head SHA is its tag's commit: check it as Pins, above
 gh pr merge <N> --merge                         # #168's decision 5; or the button
 git -C ~/broker pull --ff-only                  # on main; deploy.sh runs from there
 ```
 
-The PR's commit already takes AGENTS.md's form (`chore: bump ...`). One PR
-at a time: once `main` moves, the next is behind it and needs `@dependabot
-rebase`, or *Update branch* where the repo allows it (Dependabot stops
-rebasing a PR after that). No unit runs `~/broker` since #108 (both run
+The PR's commit already takes AGENTS.md's form (`chore: bump ...`). A PR
+behind `main` merges as it is (*Required checks*, below), so several land in
+turn with no rebase between them. Don't take *Update branch* on one: Dependabot
+stops rebasing a PR after that, and a later conflict needs `@dependabot
+recreate`. No unit runs `~/broker` since #108 (both run
 `/srv/broker/live`), but `scripts/deploy.sh` runs from it: never switch
 branches there. Nothing restarts and nothing deploys: an action bump touches
 `.github/` alone.
+
+## Required checks
+
+`main`'s ruleset (29388201, *main: PRs only*) requires `lint + test` and
+`pytest` on a PR's head, but not that the branch be up to date (#182, reversing
+#168). Strict ran CI on the PR combined with current `main` before the merge;
+it cost every open PR a `BEHIND` each time `main` moved. Without it an untested
+combination can land, but the merge commit's push run runs `pytest` in full and
+`scripts/deploy.sh` refuses a commit without a green run, so it never reaches
+`live`: fix it forward. A conflict still blocks. Broker differs here from the
+cohort template (CannObserv/watcher#445). Unchecking the setting in the UI once
+dropped the whole rule (#182, V1): diff the ruleset before and after a change.
 
 ## The local gate's attestation
 
