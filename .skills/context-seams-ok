@@ -1,134 +1,57 @@
 # Cross-references check-seams.sh reported and a person judged legitimate.
 # A hit is wrong only if what it points at moved; each entry below points at
 # something that did not. Grammar: check-seams.sh --help.
-# Entries are PER-TARGET: check-seams.sh consults only those matching the
-# --file it was run against, so a run reporting some of these as
-# "matched nothing" is usually sweeping a different target, not finding
-# them stale. Prune only what you have re-judged against its own target.
+#
+# One group per target (# @run file=), so a sweep consults only the entries
+# its --file can raise, and lists the rest as scoped, not "matched nothing".
+# A back-reference is standing - every sweep of its target raises it - so its
+# ack goes here, unstamped: stamped base=, it goes unread on every sweep from
+# main, as #167's three RESTART-WINDOW ones did. Only a moved-title ack, which
+# its split's interval alone raises, takes base= and is pruned once that run
+# is on main. A line naming two targets sits in both groups.
+#
+# 2026-12-14 #176: regrouped by target; 44 entries pruned. 14 had lost their
+# line and matched nothing on any of 25 sweeps (--base d54a9cc over AGENTS.md
+# and each docs/*.md; each split doc from its first commit). 23 were #162's and
+# #167's four base= groups, runs now on main. 7 were moved-title acks (lines
+# not naming their target) whose split predates any base a sweep now takes:
+# the cadence's base is the ledger's newest repo_commit. Every entry left names
+# its target and matches on that target's sweep. Judgements: git log -p.
 
-# 2026-12-05 #162: 9 entries pruned whose acknowledged line is gone from its
-# file (checked by substring), and which matched nothing on any of 19 sweeps
-# (--base a326931, --file AGENTS.md and each docs/*.md). Two more matched nothing
-# everywhere but their lines are present, so they stay: a sweep whose interval
-# moves their title can still raise them. #158's 51 came from one STREAMS.md
-# sweep; 40 of those match on another target. History: git log -p.
-
-# --- the policy file (AGENTS.md has not moved) --------------------------------
+# @run file=AGENTS.md
+# The policy file: the Code Exploration Policy block and the Rules these cite
+# never left AGENTS.md.
 docs/SKILLS.md :: (`AGENTS.md` and the docs it links)
 docs/SKILLS.md :: | `curating-context` | curate context, context budget, trim AGENTS.md |
-
-# --- 2026-09-11 split of docs/STREAMS.md into STREAMS.md + BUS-HEALTH.md ------
-# BUS-HEALTH.md pointing back at what stayed in STREAMS.md: the table, its
-# columns, and *Who drains a DLQ*.
-docs/BUS-HEALTH.md :: Moved out of STREAMS.md on 2026-09-11
-docs/BUS-HEALTH.md :: The `info.changes` row's `Health primitive` cell in [STREAMS.md](STREAMS.md)
-docs/BUS-HEALTH.md :: Note the *permanently* in `content.fetch-policy`'s STREAMS.md row.
-# Mentions of the probe inside the doc the probe's section now lives in.
-docs/BUS-HEALTH.md :: What the bus-health probe watches, the per-stream contracts
-docs/BUS-HEALTH.md :: (badge + journald line) and the bus-health probe
-# Non-stream keys stayed in STREAMS.md.
-# Source pointing at STREAMS.md content that stayed: the inventory rows, the
-# content.replicate no-trim carve-out, non-stream keys. (Who drains a DLQ left for
-# DLQ-DRAINING.md on 2026-09-29; its four source pointers were repointed, not acked.)
-deploy/redis-acl.conf :: hazard ../docs/STREAMS.md carves that stream out of the trim set for.
-deploy/redis-acl.conf :: inventoried in ../docs/STREAMS.md,
-deploy/redis.conf.broker :: # ../docs/STREAMS.md grows.
-src/broker/bus_health.py :: mirroring the ``docs/STREAMS.md`` inventory.
-tests/deploy/test_live_broker_matches_tracked_config.py :: eviction candidate set; see docs/STREAMS.md,
-tests/deploy/test_redis_acl.py :: the inventory row is in ../docs/STREAMS.md.
-tests/deploy/test_redis_acl.py :: which is the exact hazard `docs/STREAMS.md` carves
-# The group-missing finding (CR 1) pointing at the probe's section where it now
-# lives; tests/test_bus_health.py resolves it against the heading every run.
-# The probe named as a thing, not as a pointer into a doc.
-pyproject.toml :: Operational code for the Cannabis Observer change-bus broker
-
-# --- 2026-09-11 split of docs/RESTART-WINDOW.md into + ACL-CUTOVER.md ---------
-# ACL-CUTOVER.md pointing back at what stayed: the window, the identities
-# block at the top, step 1d.
-docs/ACL-CUTOVER.md :: ([RESTART-WINDOW.md](RESTART-WINDOW.md)): before it - minting the passwords
-docs/ACL-CUTOVER.md :: stay in RESTART-WINDOW.md.
-docs/ACL-CUTOVER.md :: continue from Step 1 (1a to 1d) in RESTART-WINDOW.md
-docs/ACL-CUTOVER.md :: Moved out of RESTART-WINDOW.md on 2026-09-11
-docs/ACL-CUTOVER.md :: and after the restart in [RESTART-WINDOW.md](RESTART-WINDOW.md) step 1d.
-# The `nopass` trap named where it now lives, or linked to it.
-docs/RESTART-WINDOW.md :: `nopass` trap - are [ACL-CUTOVER.md](ACL-CUTOVER.md).
-docs/RESTART-WINDOW.md :: the `nopass` trap ([ACL-CUTOVER.md](ACL-CUTOVER.md))
-# The incident and step 1a-bis / step 1d stayed in RESTART-WINDOW.md.
-docs/RECOVERY.md :: the incident in `docs/RESTART-WINDOW.md` was
-docs/SKILLS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md), never a ship step.
-deploy/redis.conf.broker :: docs/RESTART-WINDOW.md step 1a-bis is the runbook
-
-# 2026-09-18 curation. The Code Exploration Policy block did NOT move in this
-# run - it is still the `## Code Exploration Policy` section of AGENTS.md, where
-# init-socraticode puts it - so a detail doc pointing back at it is describing
-# the surface correctly, not naming a stale location.
 docs/SOCRATICODE.md :: Detail doc for the `## Code Exploration Policy` block in `AGENTS.md`
 docs/SOCRATICODE.md :: heading down there, not in `AGENTS.md`
 docs/SOCRATICODE.md :: `AGENTS.md` block should be on its degraded variant
-#
-# The 2026-09-18 split seams, judged. STREAMS.md kept its stream inventory, its
-# participants TABLE and *Who drains a DLQ*; only the latency/DERP measurements
-# and the one-time reap left it. RESTART-WINDOW.md kept every step; only the
-# incident record left. So each reference below still points at content that is
-# where it says it is. The one that did not - RECOVERY.md's pointer at *Risk:
-# the tailnet relay* - was repointed at NETWORK-PATHS.md rather than acked.
+docs/UNDELIVERED-CONSUMERS.md :: ([AGENTS.md](../AGENTS.md), *Rules*: nothing trims them, and this repo owns no cap). Their
+# #176: *Commit Messages* and the co-pypi.sh line of *Environment & Tooling*.
+docs/CI.md :: The PR's commit already takes AGENTS.md's form (`chore: bump ...`).
+docs/CI.md :: (AGENTS.md). Its one dependency, `google-auth`, is the lock's `co-pypi` group,
+# @run end
+
+# @run file=docs/STREAMS.md
+# Splits of 2026-09-11, -09-18, -09-29, -10-07, -12-04: each names what stayed -
+# the stream table, its columns and rows, *Non-stream keys*, the file - or is a
+# split-out doc's own provenance line.
+docs/BUS-HEALTH.md :: The `info.changes` row's `Health primitive` cell in [STREAMS.md](STREAMS.md)
+docs/BUS-HEALTH.md :: Note the *permanently* in `content.fetch-policy`'s STREAMS.md row.
+deploy/redis.conf.broker :: # ../docs/STREAMS.md grows.
+src/broker/bus_health.py :: mirroring the ``docs/STREAMS.md`` inventory.
+tests/deploy/test_redis_acl.py :: the inventory row is in ../docs/STREAMS.md.
+tests/deploy/test_redis_acl.py :: which is the exact hazard `docs/STREAMS.md` carves
 docs/SOCRATICODE.md :: - `docs/STREAMS.md` claims who produces, consumes and drains each stream
 .socraticodecontextartifacts.json :: "path": "./docs/STREAMS.md"
-.socraticodecontextartifacts.json :: "path": "./docs/RESTART-WINDOW.md"
 deploy/redis-acl.conf :: # publish selector naming only what ../docs/STREAMS.md says it produces
-tests/deploy/test_redis_acl.py :: """``stream -> the service that produces it``, read off ../docs/STREAMS.md.
 tests/deploy/test_redis_acl.py :: The sharpest case is `content.replicate`, whose row in ../docs/STREAMS.md
 tests/deploy/test_redis_acl.py :: delivered and orphans the PEL entries naming them, so ../docs/STREAMS.md
 tests/deploy/test_redis_acl.py :: them. ../docs/STREAMS.md says it is never trimmed, and archiver's drain loop
-tests/deploy/test_memory_protection.py :: all of it under copy-on-write, the worst case ``docs/RESTART-WINDOW.md``
-# The new docs' own provenance lines - a demotion naming where it came from.
 docs/CONSUMER-REGISTRATIONS.md :: [STREAMS.md](STREAMS.md); what the probe watches on them is
 docs/CONSUMER-REGISTRATIONS.md :: [BUS-HEALTH.md](BUS-HEALTH.md). Moved out of STREAMS.md when it ran past the
-docs/NETWORK-PATHS.md :: exact position with nothing pending ([RESTART-WINDOW.md](RESTART-WINDOW.md))
-docs/INCIDENT-2026-09-10.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md). Moved out of it when that file ran
-
-# --- 2026-09-22 split of docs/BUS-HEALTH.md into + MEMORY-PROTECTION.md and
-# --- UNDELIVERED-CONSUMERS.md -------------------------------------------------
-# Only two topics left the doc: producer behaviour under the `maxmemory` cap
-# (with the `noeviction` argument), and the `group-undelivered` check's
-# reasoning. Everything every line below points at - the probe and its per-tick
-# checks, *Mirrored constants*, *The one cap that is read, not mirrored*,
-# *Detecting loss*, *Who watches what* - stayed. The three that did NOT still
-# point at what they name were retargeted rather than acked: AGENTS.md's
-# `noeviction` rule, STREAMS.md's monitoring sentence, and the two runtime
-# finding messages in src/broker/bus_health.py.
-#
-# The two new docs pointing back at the probe that runs what they describe.
-docs/MEMORY-PROTECTION.md :: `eviction-policy` finding - is [BUS-HEALTH.md](BUS-HEALTH.md).
-# Their provenance lines - a demotion naming where it came from.
-docs/MEMORY-PROTECTION.md :: Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
-docs/UNDELIVERED-CONSUMERS.md :: Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
-# STREAMS.md: the monitoring sentence after its noeviction clause was repointed,
-# and the two LWW rows naming *The one cap that is read, not mirrored*.
-docs/STREAMS.md :: what* - is [BUS-HEALTH.md](BUS-HEALTH.md). The `noeviction` contract is
-docs/STREAMS.md :: | `info.watch-status` | Watcher → **Archiver**
-# The index entry for the doc itself, which did not move.
-.socraticodecontextartifacts.json :: "path": "./docs/BUS-HEALTH.md",
-# Source and tests naming sections that stayed. The last is pinned every run by
-# test_the_doc_section_a_finding_points_at_exists.
-src/broker/bus_health.py :: Outbox monitoring is therefore archiver's; see `docs/BUS-HEALTH.md` for the
-src/broker/bus_health.py :: # See docs/BUS-HEALTH.md, "Mirrored constants".
-src/broker/bus_health.py :: tail = 'See docs/BUS-HEALTH.md, "The bus-health probe"'
-tests/test_bus_health.py :: set sizes docs/BUS-HEALTH.md says it was measured at, so the claim there
-tests/test_bus_health.py :: named on each (docs/BUS-HEALTH.md, "Mirrored constants")."""
-tests/test_bus_health.py :: three causes (docs/BUS-HEALTH.md), and a message asserting it would send
-# CR 10-11 (same run): the two pointers rewritten to name BUS-HEALTH.md by
-# hand, where the two-tick pending rule and the checks sharing the XINFO GROUPS
-# reply both stayed. New back-references, and correct ones.
-docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md) catches a consumer wedged
-docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md) read out of the same
-
-# --- 2026-09-29 split of docs/STREAMS.md into STREAMS.md + DLQ-DRAINING.md ----
-# Each points at what stayed in STREAMS.md: the table, its columns and rows,
-# and *Non-stream keys on `db0`* - none at the DLQ section that moved.
 docs/BUS-HEALTH.md :: and who drains its DLQ is [STREAMS.md](STREAMS.md)
 docs/BUS-HEALTH.md :: the `DLQ (writer / drainer)` column of [STREAMS.md](STREAMS.md), the rule in
-docs/BUS-HEALTH.md :: retention. [STREAMS.md](STREAMS.md) marks each row
 docs/DLQ-DRAINING.md :: procedure that empties one. Split out of [STREAMS.md](STREAMS.md), whose table
 docs/DLQ-DRAINING.md :: the `DLQ` column of [STREAMS.md](STREAMS.md) names it per stream.
 docs/DLQ-DRAINING.md :: column of [STREAMS.md](STREAMS.md), so an unowned queue reads as a blank cell
@@ -137,26 +60,11 @@ docs/MEMORY-PROTECTION.md :: `Producer durability under OOM` column of [STREAMS.
 docs/UNDELIVERED-CONSUMERS.md :: is [STREAMS.md](STREAMS.md).
 deploy/redis-acl.conf :: # row of ../docs/STREAMS.md.
 deploy/redis-acl.conf :: # ../docs/STREAMS.md's **Never XTRIMmed**, on two rows for two reasons
-deploy/redis-acl.conf :: written content-addressed and if-absent (../docs/STREAMS.md, "Non-stream keys
-deploy/redis-acl.conf :: # (../docs/STREAMS.md, "Producer durability under OOM").
-deploy/redis-acl.conf :: # ../docs/STREAMS.md say **Never XTRIMmed**: a cap on a command stream deletes
 src/broker/bus_health.py :: ``docs/STREAMS.md``'s **No retention cap** by the deploy tests.
-tests/deploy/test_redis_acl.py :: key here (../docs/STREAMS.md, *Non-stream keys on `db0`*).
 tests/deploy/test_redis_acl.py :: Read off ../docs/STREAMS.md for the reason the producer column is
 tests/deploy/test_redis_acl.py :: which ../docs/STREAMS.md "
 tests/test_bus_health.py :: `content.blobs` broadcasts (docs/STREAMS.md), and there a group beside the
 src/broker/bus_health.py :: # docs/STREAMS.md's `DLQ (writer / drainer)` column, the rule behind it in
-# 2026-10-07 (broker#42): BUS-HEALTH.md -> + LWW-CAP.md. The new doc points back
-# at what stayed; UNDELIVERED-CONSUMERS points at the probe, which stayed; the
-# test comments name the moved title beside its new path, or alone as a label.
-docs/LWW-CAP.md :: and the caps that are mirrored whole, are [BUS-HEALTH.md](BUS-HEALTH.md).
-docs/LWW-CAP.md :: Moved out of BUS-HEALTH.md on 2026-10-07, when it ran past the per-doc
-docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); which stream carries which group
-tests/test_bus_health.py :: # --- a window that is not uniform (CannObserv/broker#45, #51) ---
-tests/test_bus_health.py :: # carries it. The tables in docs/LWW-CAP.md, "A window that is not uniform",
-# 2026-10-07: STREAMS.md -> + NETWORK-PATHS.md, + NON-STREAM-KEYS.md. Each hit
-# below points at the stream table or its column notes, which stayed, at
-# replicator's own docs/STREAMS.md, or is a new doc pointing back.
 docs/DLQ-DRAINING.md :: **For `*.dlq` keys only.** Every stream row of [STREAMS.md](STREAMS.md) but
 docs/NETWORK-PATHS.md :: produces and consumes each stream is [STREAMS.md](STREAMS.md). Both halves
 docs/NON-STREAM-KEYS.md :: lives, and what losing it costs. The streams are [STREAMS.md](STREAMS.md); why
@@ -168,36 +76,6 @@ deploy/redis-acl.conf :: # docs/STREAMS.md fires (`XLEN content.blobs` past 25k,
 deploy/redis-acl.conf :: # ../docs/STREAMS.md says **Never XTRIMmed**: a cap on a command stream deletes
 tests/deploy/test_redis_acl.py :: """``stream -> the service consuming it in a group``, off ../docs/STREAMS.md.
 docs/NON-STREAM-KEYS.md :: STREAMS.md had no row for anything that is not a stream, which is how an audit
-# 2026-10-15 curation of RESTART-WINDOW.md: what moved was 1d's reconnects and
-# bounds and 1a-bis's history; `cred`/`rcli`, 1d's loops and the window's
-# commands stayed, so these point at what is still there
-docs/ACL-CUTOVER.md :: the `cred` and `rcli` helpers defined at the top of RESTART-WINDOW.md; `rcli` takes
-docs/DLQ-DRAINING.md :: # `cred` and `rcli` as defined at the top of RESTART-WINDOW.md - the operator,
-docs/NETWORK-PATHS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md) on 2026-10-15, for the same reason.
-deploy/needrestart.conf.d/broker.conf :: # Restarts on this node belong to docs/RESTART-WINDOW.md.
-deploy/redis-acl.conf :: # (`rcli` in ../docs/RESTART-WINDOW.md) - unattended, with no operator prompt.
-tests/deploy/test_redis_acl.py :: #: (docs/RESTART-WINDOW.md): the snapshot, the AOF rewrite and its progress, the
-tests/deploy/test_redis_acl.py :: """docs/RESTART-WINDOW.md's commands, as the user that now issues them."""
-tests/deploy/test_runbook_loops.py :: as written never checked three of the nine groups. ``docs/RESTART-WINDOW.md``
-# RECOVERY.md lost nothing but one retargeted pointer; these name what it still holds
-docs/NODE-CREDENTIALS.md :: not decrypt the old credential anyway (RECOVERY.md). Run this **after** the
-docs/NODE-CREDENTIALS.md :: (RECOVERY.md step 2, broker#72); on a new cluster, [ACL-CUTOVER.md](ACL-CUTOVER.md)
-docs/RESTART-WINDOW.md :: `docs/RECOVERY.md`, *Same node, lost data*.
-docs/RESTART-WINDOW.md :: that every consumer has reconnected, per step 1d and `docs/RECOVERY.md` §5.
-docs/RESTART-WINDOW.md :: behind a restart that comes up wrong (`docs/RECOVERY.md`, *Same node, lost
-docs/RESTART-WINDOW.md :: | Streams come back far shorter than they went in | **a historical `FLUSHDB` replayed against db0** - see step 1a-bis |
-docs/BUS-HEALTH.md :: `backup` and `persistence` findings are [RECOVERY.md](RECOVERY.md)'s; the drain
-docs/NETWORK-PATHS.md :: or a node restore (`docs/RECOVERY.md`) may not. And a bound is not a guarantee.
-docs/INCIDENT-2026-09-10.md :: Step 1a-bis of [RESTART-WINDOW.md](RESTART-WINDOW.md), before `databases 1` went back on.
-docs/NETWORK-PATHS.md :: A planned restart window ([RESTART-WINDOW.md](RESTART-WINDOW.md)) is minutes and
-# #139 curation (2026-11-10): the groups-are-probed narrative moved out of AGENTS.md's
-# first rule; the rule it cites still says this, so the back-reference holds.
-docs/UNDELIVERED-CONSUMERS.md :: ([AGENTS.md](../AGENTS.md), *Rules*: nothing trims them, and this repo owns no cap). Their
-
-# --- 2026-12-04 #158: STREAMS.md's enforcement paragraph to deploy/README.md --
-# Re-judged with --file docs/STREAMS.md: each points at the table, a column of
-# it, or records an earlier move out of STREAMS.md. None points at the moved
-# paragraph, which only deploy/README.md and STREAMS.md's pointer name.
 docs/CONSUMER-REGISTRATIONS.md :: Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
 docs/CONSUMER-REGISTRATIONS.md :: [STREAMS.md](STREAMS.md) row is a stream it operates for someone else.
 docs/DLQ-DRAINING.md :: `XTRIM` stays granted for the retention trims in the [STREAMS.md](STREAMS.md) table.
@@ -206,48 +84,118 @@ docs/MEMORY-PROTECTION.md :: Moved out of [STREAMS.md](STREAMS.md), whose rows s
 docs/NETWORK-PATHS.md :: Moved out of [STREAMS.md](STREAMS.md) when it passed its context budget
 docs/RESTART-WINDOW.md :: # Every grouped stream: twelve groups on eleven (docs/STREAMS.md); a test pins it.
 docs/UNDELIVERED-CONSUMERS.md :: The legend for [STREAMS.md](STREAMS.md)'s `Health primitive` column, moved here
-
-# @run base=a32693153967 file=docs/RESTART-WINDOW.md
-# 2026-12-05 #162: the first window's history left for docs/archive/; each of
-# these names what stayed - the helpers, step 1d, the restart rule, the file.
-docs/NODE-CREDENTIALS.md :: Each runbook that needs them carries its own copy - RESTART-WINDOW.md,
-docs/RECOVERY.md :: # The server's own log is the file, not the journal (docs/RESTART-WINDOW.md, 1d).
-scripts/deploy.sh :: "(docs/RESTART-WINDOW.md), and tests/deploy compares it with the node"
-tests/deploy/test_node_engine.py :: assert {"docs/RESTART-WINDOW.md", "docs/RECOVERY.md", "deploy/README.md"} <= runbooks
-tests/deploy/test_runbook_helpers.py :: "docs/RESTART-WINDOW.md": 1,
+# #176: the table and its delivery column, both still here.
+docs/BUS-HEALTH.md :: it, naming the longest streams when it fires. [STREAMS.md](STREAMS.md) marks each row
+docs/MEMORY-PROTECTION.md :: carries its own verdict in [STREAMS.md](STREAMS.md)'s column, and several read
 # @run end
 
-# @run base=f3394fe4b515 file=docs/BUS-HEALTH.md
-# 2026-12-13 #167: *Detecting loss* split to docs/LOSS-DETECTION.md, history to
-# docs/archive/BUS-HEALTH-HISTORY.md. Each hit names what stayed - the probe,
-# *Pending age*, *Mirrored constants*, the two-tick rule, the file - or is the
-# new doc's own pointer back.
-docs/DLQ-DRAINING.md :: [BUS-HEALTH.md](BUS-HEALTH.md)'s probe reports:
-docs/HOST-DISK.md :: [BUS-HEALTH.md](BUS-HEALTH.md)) is about Redis's AOF headroom
-docs/LOSS-DETECTION.md :: that raises them is [BUS-HEALTH.md](BUS-HEALTH.md).
-docs/LOSS-DETECTION.md :: Split out of BUS-HEALTH.md in CannObserv/broker#167
-docs/RESTART-WINDOW.md :: count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*).
-docs/STREAMS.md :: takes **pending age** instead ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*)
-deploy/redis-acl.conf :: # (../docs/BUS-HEALTH.md, "Pending age").
-scripts/deploy.sh :: # an in-flight entry as stuck (the two-tick pending rule, docs/BUS-HEALTH.md).
-src/broker/bus_health.py :: 'every reclaim resets it; see docs/BUS-HEALTH.md, "Pending age"',
-tests/deploy/test_deploy.py :: reads an in-flight entry as stuck (docs/BUS-HEALTH.md)."""
-tests/test_bus_health.py :: up: each term a mirror naming its movers (`docs/BUS-HEALTH.md`, "Mirrored
-tests/test_bus_health.py :: (docs/BUS-HEALTH.md, "Mirrored constants"; CannObserv/broker#94)."""
-tests/test_drift.py :: world.lag(hours=72, files=["docs/BUS-HEALTH.md", "deploy/redis-acl.conf"])
-docs/STREAMS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); loss detection, [LOSS-DETECTION.md](LOSS-DETECTION.md).
+# @run file=docs/BUS-HEALTH.md
+# Splits of 2026-09-22 and -10-07: each names what stayed - the probe, its
+# checks, *Mirrored constants* - or is a split-out doc's own provenance line.
+docs/CONSUMER-REGISTRATIONS.md :: [BUS-HEALTH.md](BUS-HEALTH.md). Moved out of STREAMS.md when it ran past the
+docs/MEMORY-PROTECTION.md :: `eviction-policy` finding - is [BUS-HEALTH.md](BUS-HEALTH.md).
+docs/MEMORY-PROTECTION.md :: Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
+docs/UNDELIVERED-CONSUMERS.md :: Moved out of BUS-HEALTH.md on 2026-09-22, when it ran past the per-doc
+.socraticodecontextartifacts.json :: "path": "./docs/BUS-HEALTH.md",
+src/broker/bus_health.py :: Outbox monitoring is therefore archiver's; see `docs/BUS-HEALTH.md` for the
+src/broker/bus_health.py :: # See docs/BUS-HEALTH.md, "Mirrored constants".
+src/broker/bus_health.py :: tail = 'See docs/BUS-HEALTH.md, "The bus-health probe"'
+tests/test_bus_health.py :: three causes (docs/BUS-HEALTH.md), and a message asserting it would send
+docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md) catches a consumer wedged
+docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md) read out of the same
+docs/LWW-CAP.md :: and the caps that are mirrored whole, are [BUS-HEALTH.md](BUS-HEALTH.md).
+docs/LWW-CAP.md :: Moved out of BUS-HEALTH.md on 2026-10-07, when it ran past the per-doc
+docs/UNDELIVERED-CONSUMERS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); which stream carries which group
 # @run end
 
-# @run base=f3394fe4b515 file=docs/RECOVERY.md
-# 2026-12-13 #167: the bucket's gcloud record left for docs/archive/; the
-# helpers' copy at step 4 stayed.
-docs/NODE-CREDENTIALS.md :: RECOVERY.md step 4, deploy/README.md, and the rotation above
-# @run end
-
-# @run base=f3394fe4b515 file=docs/RESTART-WINDOW.md
-# 2026-12-13 #167: two cutover-era passages left for docs/archive/; the helpers,
-# step 1a-bis and step 1d stayed.
+# @run file=docs/RESTART-WINDOW.md
+# Splits of 2026-09-11, -09-18, -10-15: each names what stayed - every step,
+# 1a-bis and 1d, the `cred`/`rcli` helpers, the restart rule, the file.
+docs/ACL-CUTOVER.md :: ([RESTART-WINDOW.md](RESTART-WINDOW.md)): before it - minting the passwords
+docs/ACL-CUTOVER.md :: stay in RESTART-WINDOW.md.
+docs/ACL-CUTOVER.md :: continue from Step 1 (1a to 1d) in RESTART-WINDOW.md
+docs/ACL-CUTOVER.md :: Moved out of RESTART-WINDOW.md on 2026-09-11
+docs/ACL-CUTOVER.md :: and after the restart in [RESTART-WINDOW.md](RESTART-WINDOW.md) step 1d.
+docs/RECOVERY.md :: the incident in `docs/RESTART-WINDOW.md` was
+docs/SKILLS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md), never a ship step.
+deploy/redis.conf.broker :: docs/RESTART-WINDOW.md step 1a-bis is the runbook
+.socraticodecontextartifacts.json :: "path": "./docs/RESTART-WINDOW.md"
+docs/NETWORK-PATHS.md :: exact position with nothing pending ([RESTART-WINDOW.md](RESTART-WINDOW.md))
+docs/INCIDENT-2026-09-10.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md). Moved out of it when that file ran
+docs/ACL-CUTOVER.md :: the `cred` and `rcli` helpers defined at the top of RESTART-WINDOW.md; `rcli` takes
+docs/DLQ-DRAINING.md :: # `cred` and `rcli` as defined at the top of RESTART-WINDOW.md - the operator,
+docs/NETWORK-PATHS.md :: [RESTART-WINDOW.md](RESTART-WINDOW.md) on 2026-10-15, for the same reason.
+deploy/needrestart.conf.d/broker.conf :: # Restarts on this node belong to docs/RESTART-WINDOW.md.
+deploy/redis-acl.conf :: # (`rcli` in ../docs/RESTART-WINDOW.md) - unattended, with no operator prompt.
+tests/deploy/test_redis_acl.py :: #: (docs/RESTART-WINDOW.md): the snapshot, the AOF rewrite and its progress, the
+tests/deploy/test_redis_acl.py :: """docs/RESTART-WINDOW.md's commands, as the user that now issues them."""
+tests/deploy/test_runbook_loops.py :: as written never checked three of the nine groups. ``docs/RESTART-WINDOW.md``
+docs/INCIDENT-2026-09-10.md :: Step 1a-bis of [RESTART-WINDOW.md](RESTART-WINDOW.md), before `databases 1` went back on.
+docs/NETWORK-PATHS.md :: A planned restart window ([RESTART-WINDOW.md](RESTART-WINDOW.md)) is minutes and
+# #176: #167 stamped these base=, so no sweep from main read them;
+# the helpers' copy, 1a-bis and 1d stayed.
 docs/NODE-CREDENTIALS.md :: Each runbook that needs them carries its own copy - RESTART-WINDOW.md,
 docs/RECOVERY.md :: in [RESTART-WINDOW.md](RESTART-WINDOW.md)'s step 1a-bis, and the incr file
 docs/RECOVERY.md :: # The server's own log is the file, not the journal (docs/RESTART-WINDOW.md, 1d).
+# @run end
+
+# @run file=docs/RECOVERY.md
+# Each names what RECOVERY.md still holds: *Same node, lost data*, step 2, §5,
+# the backup and persistence findings.
+docs/NODE-CREDENTIALS.md :: not decrypt the old credential anyway (RECOVERY.md). Run this **after** the
+docs/NODE-CREDENTIALS.md :: (RECOVERY.md step 2, broker#72); on a new cluster, [ACL-CUTOVER.md](ACL-CUTOVER.md)
+docs/RESTART-WINDOW.md :: `docs/RECOVERY.md`, *Same node, lost data*.
+docs/RESTART-WINDOW.md :: that every consumer has reconnected, per step 1d and `docs/RECOVERY.md` §5.
+docs/RESTART-WINDOW.md :: behind a restart that comes up wrong (`docs/RECOVERY.md`, *Same node, lost
+docs/RESTART-WINDOW.md :: | Streams come back far shorter than they went in | **a historical `FLUSHDB` replayed against db0** - see step 1a-bis |
+docs/BUS-HEALTH.md :: `backup` and `persistence` findings are [RECOVERY.md](RECOVERY.md)'s; the drain
+docs/NETWORK-PATHS.md :: or a node restore (`docs/RECOVERY.md`) may not. And a bound is not a guarantee.
+# @run end
+
+# @run file=docs/ACL-CUTOVER.md
+# The `nopass` trap and the new-cluster order live in ACL-CUTOVER.md.
+docs/RESTART-WINDOW.md :: `nopass` trap - are [ACL-CUTOVER.md](ACL-CUTOVER.md).
+docs/RESTART-WINDOW.md :: the `nopass` trap ([ACL-CUTOVER.md](ACL-CUTOVER.md))
+docs/NODE-CREDENTIALS.md :: (RECOVERY.md step 2, broker#72); on a new cluster, [ACL-CUTOVER.md](ACL-CUTOVER.md)
+# @run end
+
+# @run file=docs/DLQ-DRAINING.md
+# The DLQ rule the column points at lives in DLQ-DRAINING.md.
+docs/BUS-HEALTH.md :: the `DLQ (writer / drainer)` column of [STREAMS.md](STREAMS.md), the rule in
+# @run end
+
+# @run file=docs/LWW-CAP.md
+# The LWW row names *The one cap that is read, not mirrored*, in LWW-CAP.md.
+docs/STREAMS.md :: | `info.watch-status` | Watcher → **Archiver**
+# @run end
+
+# @run file=docs/CI.md
+# #176: the headings lost only their (#N); each names CI.md or a section that
+# stands under the same title.
+docs/SKILLS.md :: CI's and the deploy's halves: [CI.md](CI.md), *The local gate's attestation*.
+docs/SKILLS.md :: runs it: [CI.md](CI.md), *Dependabot* (#150).
+docs/SKILLS.md :: | `adopting-dependabot` | Adopted by hand before it shipped (#90): [CI.md](CI.md) |
+.githooks/pre-commit :: # staged. Enabled per clone, `git config core.hooksPath .githooks` (docs/CI.md).
+.github/dependabot.yml :: # one. How one lands, fast-forwarded onto main locally: docs/CI.md.
+.github/workflows/audit.yml :: # the org's co-pypi registry (#144, docs/CI.md).
+.github/workflows/ci.yml :: # what scripts/deploy.sh deploys one from: docs/CI.md, *The local gate's
+pyproject.toml :: # version docs/CI.md names, which tests/deploy/test_shellcheck_gate.py holds.
+pyproject.toml :: # `bash scripts/co-pypi.sh uv ...` (docs/CI.md, The co-pypi index).
+scripts/co-pypi.sh :: # scripts/deploy.sh calls it in a release. Details: docs/CI.md, The co-pypi index.
+scripts/co_pypi_token.py :: f" {type(exc).__name__}: {exc}. The key: docs/CI.md, The co-pypi index.",
+scripts/shellcheck.sh :: # binary: shellcheck-py from uv.lock's lint group (docs/CI.md, Shell lint).
+tests/deploy/test_dependabot.py :: ``docs/CI.md``). No
+tests/deploy/test_dependabot.py :: commit reaches ``main`` as it is, by a merge on GitHub (docs/CI.md, #168).
+tests/deploy/test_lock_audit.py :: (#144, ``docs/CI.md``).
+tests/deploy/test_shellcheck_gate.py :: """docs/CI.md says which shellcheck the gate runs. A bump is one
+tests/deploy/test_shellcheck_gate.py :: """A scratch repository with the hook enabled the way docs/CI.md says."""
+# @run end
+
+# @run file=docs/SKILLS.md
+# #176: the file, its *Inventory* and the cadence, all still here.
+docs/CI.md :: generated by the vendored `install-cadence.sh` ([SKILLS.md](SKILLS.md)).
+docs/CI.md :: [SKILLS.md](SKILLS.md)): `gh run list --workflow context-cadence.yml --limit 1`.
+.socraticodecontextartifacts.json :: "path": "./docs/SKILLS.md",
+pyproject.toml :: # submodule out. See docs/SKILLS.md.
+tests/deploy/test_skills_inventory.py :: ``docs/SKILLS.md``'s *Inventory*. The daily refresh hook bumps the submodule
 # @run end

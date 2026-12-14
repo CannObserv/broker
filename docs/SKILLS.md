@@ -53,9 +53,9 @@ The first session in a fresh clone or new worktree fails the hook with exit 127:
 it is a vendor symlink, and Claude Code runs hooks in parallel, so nothing can
 initialise the submodule before it. `bash .skills/doctor.sh` once fixes it.
 
-## The local-gate knob (#147)
+## The local-gate knob
 
-`.skills/attest-local-gate`, committed, holds `on`: shipping-work's `push.sh`
+`.skills/attest-local-gate` (#147), committed, holds `on`: shipping-work's `push.sh`
 gates and attests every push (`gate/local`), and refuses one from a tree that
 is dirty, has untracked files, or fails the gate. It reads the knob from the
 commit it pushes, never the work tree, so a branch that takes in a pointer bump
@@ -66,9 +66,9 @@ tests, but not shellcheck. The skills hook's PR doesn't go through `push.sh`,
 so its bump gets CI's full tier.
 CI's and the deploy's halves: [CI.md](CI.md), *The local gate's attestation*.
 
-## Merge mode (#168)
+## Merge mode
 
-`.skills/merge_mode`, committed, holds `pr`: work reaches `main` through a PR
+`.skills/merge_mode` (#168), committed, holds `pr`: work reaches `main` through a PR
 merged on GitHub, never a local merge (gregoryfoster/skills#342; the vendored
 `skills/shipping-work/references/pr-mode.md`). Ship runs in two passes: the
 PR pass pushes the branch and opens the PR; once it merges, the post-merge pass

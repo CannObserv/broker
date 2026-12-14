@@ -6,3 +6,9 @@
 # pointer, where this ref is spelled CannObserv/broker#78.
 duplicate :: #78
 # @run end
+
+# @run base=d54a9ccfbee2 file=docs/CI.md
+# 2026-12-14 #176: the anchors of two headings that lost their (#N).
+retarget :: #the-local-gates-attestation-147
+retarget :: #the-co-pypi-index-144
+# @run end

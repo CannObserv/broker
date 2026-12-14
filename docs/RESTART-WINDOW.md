@@ -92,6 +92,16 @@ is set. That is why this is safe to do before the restart.
 
 ### Step 1a-bis - `BGREWRITEAOF` FIRST. This is not optional.
 
+**It has nothing to do once the AOF holds no `SELECT` of another index: skip
+to 1b.** `databases 1` refuses any new one, but not the history: one recorded
+before it went on replays on every restart until a rewrite. `CONFIG GET`
+alone cannot tell (scratch Valkey 7.2.14, CannObserv/broker#176):
+
+```bash
+sudo sh -c 'cat /var/lib/valkey/appendonlydir/appendonly.aof.*' | tr -d '\r' \
+    | grep -a -x -A2 SELECT | grep -a -c -x -E '[1-9][0-9]*'   # -> 0: skip to 1b
+```
+
 **`databases 1` against this broker's AOF wipes db0.** Found the hard way on
 2026-09-10; the incident is recorded in [INCIDENT-2026-09-10.md](INCIDENT-2026-09-10.md), and both the
 failure and this fix are reproduced in a scratch instance rather than reasoned
