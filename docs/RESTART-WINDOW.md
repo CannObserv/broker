@@ -92,12 +92,14 @@ is set. That is why this is safe to do before the restart.
 
 ### Step 1a-bis - `BGREWRITEAOF` FIRST. This is not optional.
 
-**Under `databases 1` already, it has nothing to do: skip to 1b.** Every command
-naming another index is refused there, so none reaches the AOF to re-arm it
-(scratch Valkey 7.2.14, CannObserv/broker#176). It runs when 1b adds the line:
+**It has nothing to do once the AOF holds no `SELECT` of another index: skip
+to 1b.** `databases 1` refuses any new one, but not the history: one recorded
+before it went on replays on every restart until a rewrite. `CONFIG GET`
+alone cannot tell (scratch Valkey 7.2.14, CannObserv/broker#176):
 
 ```bash
-rcli acladmin CONFIG GET databases                         # -> databases, 1: skip
+sudo sh -c 'cat /var/lib/valkey/appendonlydir/appendonly.aof.*' | tr -d '\r' \
+    | grep -a -x -A2 SELECT | grep -a -c -x -E '[1-9][0-9]*'   # -> 0: skip to 1b
 ```
 
 **`databases 1` against this broker's AOF wipes db0.** Found the hard way on
