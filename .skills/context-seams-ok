@@ -4,9 +4,11 @@
 #
 # One group per target (# @run file=), so a sweep consults only the entries
 # its --file can raise, and lists the rest as scoped, not "matched nothing".
-# A group carries no base=: these judgements do not expire with a run. A run
-# that splits a doc adds its own group, stamped base= and file=, and prunes it
-# once that run is on main. A line naming two targets sits in both groups.
+# A back-reference is standing - every sweep of its target raises it - so its
+# ack goes here, unstamped: stamped base=, it goes unread on every sweep from
+# main, as #167's three RESTART-WINDOW ones did. Only a moved-title ack, which
+# its split's interval alone raises, takes base= and is pruned once that run
+# is on main. A line naming two targets sits in both groups.
 #
 # 2026-12-14 #176: regrouped by target; 44 entries pruned. 14 had lost their
 # line and matched nothing on any of 25 sweeps (--base d54a9cc over AGENTS.md
