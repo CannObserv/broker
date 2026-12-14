@@ -92,6 +92,14 @@ is set. That is why this is safe to do before the restart.
 
 ### Step 1a-bis - `BGREWRITEAOF` FIRST. This is not optional.
 
+**Under `databases 1` already, it has nothing to do: skip to 1b.** Every command
+naming another index is refused there, so none reaches the AOF to re-arm it
+(scratch Valkey 7.2.14, CannObserv/broker#176). It runs when 1b adds the line:
+
+```bash
+rcli acladmin CONFIG GET databases                         # -> databases, 1: skip
+```
+
 **`databases 1` against this broker's AOF wipes db0.** Found the hard way on
 2026-09-10; the incident is recorded in [INCIDENT-2026-09-10.md](INCIDENT-2026-09-10.md), and both the
 failure and this fix are reproduced in a scratch instance rather than reasoned
