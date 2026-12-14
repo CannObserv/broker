@@ -116,8 +116,8 @@ it cost every open PR a `BEHIND` each time `main` moved. Without it an untested
 combination can land, but the merge commit's push run runs `pytest` in full and
 `scripts/deploy.sh` refuses a commit without a green run, so it never reaches
 `live`: fix it forward. A conflict still blocks. Broker differs here from the
-cohort template (CannObserv/watcher#445). Unchecking the setting in the UI once
-dropped the whole rule (#182, V1): diff the ruleset before and after a change.
+cohort template (CannObserv/watcher#445). The first attempt at this change
+dropped the whole rule (#182, V1): diff the ruleset before and after any change.
 
 ## The local gate's attestation
 
