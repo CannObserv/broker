@@ -108,3 +108,51 @@ docs/STREAMS.md :: tighten :: | `content.capture` | **Archiver** → Replicator 
 docs/STREAMS.md :: retarget :: monitoring contracts, loss detection, *Mirrored constants* and *Who watches
 docs/STREAMS.md :: retarget :: what* - is [BUS-HEALTH.md](BUS-HEALTH.md). The `noeviction` contract is
 # @run end
+
+# @run base=d54a9ccfbee2 file=docs/STREAMS.md
+# 2026-12-14 #176: each row's go-live annotation in `Producer → consumer` left,
+# verbatim, for docs/archive/STREAMS-HISTORY.md (--also); the cell kept its
+# producers, consumers and standing facts (republish, caps, shadow, contract).
+# info.registry's OOM cell also drops what BUS-HEALTH.md's *`info.registry`
+# retention is different in kind* states, and links it. --claims: 0 dropped.
+docs/STREAMS.md :: tighten :: | `content.revisions` | Watcher → **Archiver**, Provisioner *(producer live since 2026-08-10
+docs/STREAMS.md :: tighten :: | `content.artifacts` | Replicator → **Archiver** *(consumer live - CannObserv/archiver#170)*
+docs/STREAMS.md :: tighten :: | `content.fetch-policy` | Archiver → Replicator workers *(Archiver's producer live since F1
+docs/STREAMS.md :: tighten :: | `info.registry` | **Archiver** → Watcher *(consumer live - CannObserv/watcher#254)*
+docs/STREAMS.md :: tighten :: | `content.replicate` | **Archiver** → Replicator *(producer live - CannObserv/archiver#169
+docs/STREAMS.md :: tighten :: | `content.persist` | **Archiver** → Replicator *(producer live 2026-10-01
+docs/STREAMS.md :: tighten :: | `info.watch-status` | Watcher → **Archiver** *(consumer live - CannObserv/archiver#151
+docs/STREAMS.md :: tighten :: | `content.process` | Watcher → Processor *(live in shadow since 2026-10-03
+docs/STREAMS.md :: tighten :: | `content.derived` | Processor → Watcher *(live in shadow since 2026-10-03
+docs/STREAMS.md :: tighten :: | `info.watch-events` | Watcher → **Archiver** *(producer live since 2026-10-21
+docs/STREAMS.md :: tighten :: | `info.watch-check` | **Archiver** → Watcher *(consumer live first
+docs/STREAMS.md :: tighten :: | `content.capture` | **Archiver** → Replicator *(consumer live first
+# @run end
+
+# @run base=d54a9ccfbee2 file=docs/CI.md
+# 2026-12-14 #176: five provenance headings lose their (#N), which each
+# section's first line now carries; the two anchors that held the numbers
+# are retargeted at the new slugs.
+docs/CI.md :: retarget :: skips: [below](#the-local-gates-attestation-147)), and pulls co-core from the
+docs/CI.md :: retarget :: ([below](#the-co-pypi-index-144)). `audit.yml`
+docs/CI.md :: retarget :: `registries:` key ([below](#the-co-pypi-index-144)).
+docs/CI.md :: rename :: ## Shell lint (#112)
+docs/CI.md :: rename :: `scripts/shellcheck.sh` lints this repo's own shell scripts: every tracked
+docs/CI.md :: rename :: ## Pins (#88, #90)
+docs/CI.md :: rename :: `owner/action@<40-hex sha> # vX.Y.Z`, and Dependabot moves all three files'
+docs/CI.md :: rename :: pins (#150).
+docs/CI.md :: rename :: ## Dependabot (#90)
+docs/CI.md :: rename :: `.github/dependabot.yml` proposes action bumps only: `github-actions`, weekly,
+docs/CI.md :: rename :: ## The local gate's attestation (#147)
+docs/CI.md :: rename :: With `.skills/attest-local-gate` committed `on`, shipping-work's `push.sh`
+docs/CI.md :: rename :: ## The co-pypi index (#144)
+docs/CI.md :: rename :: co-core resolves from cannobserv's Artifact Registry index,
+# @run end
+
+# @run base=d54a9ccfbee2 file=docs/SKILLS.md
+# 2026-12-14 #176: two provenance headings lose their (#N) to the first line.
+docs/SKILLS.md :: rename :: ## The local-gate knob (#147)
+docs/SKILLS.md :: rename :: `.skills/attest-local-gate`, committed, holds `on`: shipping-work's `push.sh`
+docs/SKILLS.md :: rename :: ## Merge mode (#168)
+docs/SKILLS.md :: rename :: `.skills/merge_mode`, committed, holds `pr`: work reaches `main` through a PR
+# @run end
