@@ -31,12 +31,18 @@ The rest are pure parses of the file, run everywhere:
 - **The callers are the public participants.** Adding a participant means a
   line here; the private one is told by hand, and its name stays out of this
   public repo (gregoryfoster/skills#350).
+- **The patch-due check names its monitor and nothing else** (#187). One
+  global ``patch-due <ULID>`` line, so the key file and the URL are the skill's
+  defaults: the key copied root to root beside the drift check's, and co-status
+  at the base every check-in from this node uses, read from ``checkin.py``'s
+  source rather than spelled (a wrong destination inverts a dead-man monitor).
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -49,7 +55,14 @@ from tests.deploy.conftest import on_broker_node
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOB = REPO_ROOT / ".skills" / "patching-hosts"
 DRIFT = REPO_ROOT / "src" / "broker" / "drift.py"
+CHECKIN = REPO_ROOT / "src" / "broker" / "checkin.py"
 READ_KNOB = REPO_ROOT / "skills" / "patching-hosts" / "scripts" / "read-knob.sh"
+
+#: The skill's default key file for the patch-due check (its knob.md).
+PATCH_DUE_KEY = "/etc/patching-hosts/status-checkin.key"
+#: Crockford base32, 26 characters: what co-status mints as a monitor id. The
+#: first ten are its timestamp, never all zero, so a placeholder fails (CR 1).
+ULID = re.compile(r"(?!0{10})[0-7][0-9A-HJKMNP-TV-Z]{25}")
 
 PUBLIC_CALLERS = {
     "CannObserv/archiver",
@@ -76,6 +89,18 @@ def _directives() -> list[list[str]]:
 
 def _named(directive: str) -> list[list[str]]:
     return [words[1:] for words in _directives() if words[0] == directive]
+
+
+def _module_constant(path: Path, name: str) -> str:
+    """A module-level string constant, read from its source: the suite's autouse
+    fixture points ``drift.GITHUB_API`` and ``checkin.STATUS_CHECKIN_BASE`` at
+    nowhere (``tests/conftest.py``)."""
+    (value,) = [
+        node.value.value
+        for node in ast.parse(path.read_text()).body
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == [name]
+    ]
+    return value
 
 
 def test_the_knob_reads_clean() -> None:
@@ -106,6 +131,11 @@ def test_the_knob_reads_clean() -> None:
     assert [(d["datastore"], d["unit"]) for d in knob["depends"]] == [
         ("valkey-server", "tailscaled")
     ]
+    due = knob["patch_due"]
+    assert due is not None, "no patch-due line: the hourly check has no monitor"
+    assert ULID.fullmatch(due["monitor"])
+    assert due["key_file"] == PATCH_DUE_KEY
+    assert due["url"] == _module_constant(CHECKIN, "STATUS_CHECKIN_BASE")
 
 
 def test_no_knob_command_escalates() -> None:
@@ -138,14 +168,8 @@ def _public_names() -> set[str]:
     """Each public name a job on this node resolves. GCS and its token endpoint
     are google-cloud-storage's and google-auth's defaults (the backup, and
     ``scripts/co_pypi_token.py``'s exchange), so they are spelled here. Drift's
-    base is read from its source: the suite's autouse fixture points the
-    attribute at nowhere (``tests/conftest.py``)."""
-    (github_api,) = [
-        node.value.value
-        for node in ast.parse(DRIFT.read_text()).body
-        if isinstance(node, ast.Assign)
-        and [getattr(t, "id", None) for t in node.targets] == ["GITHUB_API"]
-    ]
+    base is read from its source (``_module_constant``)."""
+    github_api = _module_constant(DRIFT, "GITHUB_API")
     indexes = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["tool"]["uv"]["index"]
     (co_pypi,) = [urlparse(i["url"]).hostname for i in indexes if i["name"] == "co-pypi"]
     return {
@@ -179,3 +203,13 @@ def test_valkeys_packages_are_one_held_step() -> None:
     assert ["valkey-server", "valkey-tools", "redis"] in _named("hold")
     named = {word for words in _named("hold") for word in words}
     assert not named & {"redis-server", "redis-tools"}
+
+
+def test_the_patch_due_line_names_its_monitor_alone() -> None:
+    """One global line holding the monitor id alone, so the key file and URL
+    stay the skill's defaults (#187). An exact ``[host co-broker]`` section
+    would hold one too, but this knob has no sections."""
+    (line,) = _named("patch-due")
+    assert len(line) == 1, f"patch-due takes the defaults here, not {line[1:]}"
+    assert ULID.fullmatch(line[0])
+    assert not any(words[0].startswith("[") for words in _directives())

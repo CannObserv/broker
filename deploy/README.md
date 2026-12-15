@@ -1041,10 +1041,20 @@ The unit reads it at each start: nothing to reload. Absent, the unit's
 status-checkin-key credential`, and exits 1. The backup's `/etc/broker`
 allowlist hides it from the backup, and the probe's user cannot read it (#121).
 
-**Rotating `co-broker-checkin`** is now two files: put the new key in
-`/etc/broker/status.env` (*The co-status check-in*, above), then run the copy
-above again, which replaces `/etc/broker/status-checkin.key` from it. Until
-both are done, the probe or the drift check presents the old key and gets a 401.
+**Rotating `co-broker-checkin`** is four files, one source and three copies:
+put the new key in `/etc/broker/status.env` (*The co-status check-in*, above),
+then run the copy above again, which replaces `/etc/broker/status-checkin.key`
+from it, then copy that file root to root over the other two, each `0600`:
+
+```bash
+sudo install -m 0600 -o root -g root /etc/broker/status-checkin.key /etc/cannobserv/disk-gc/checkin.key        # the disk GC's sensor (#127)
+sudo install -m 0600 -o root -g root /etc/broker/status-checkin.key /etc/patching-hosts/status-checkin.key     # the patch-due check (#187)
+```
+
+Until all four are done, whichever of the probe, the drift check, the disk
+sensor (`co-broker-disk-headroom`) and the patch-due check
+(`co-broker-patch-due`) still presents the old key gets a 401, and its monitor
+goes *missing* after its grace.
 
 ### Reading it, and the test alert
 

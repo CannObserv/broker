@@ -63,6 +63,19 @@ caller CannObserv/processor
 # (gregoryfoster/skills#350, as for image-owner). It is told by hand, on its
 # own tracker, and checked in every Redis step like the four above.
 
+# --- the patch-due check --------------------------------------------------
+# patching-hosts-due.timer checks in hourly to co-broker-patch-due
+# (CannObserv/status#199), on the co-broker tenant: ok within the cadence,
+# due while a window is open with no run, missed from the first check after one
+# closes with something owed (references/due.md, #187, #140). It never starts a
+# run. The key file and URL are the defaults: the tenant's key, copied root to
+# root from /etc/broker/status-checkin.key, and the drift check's co-status
+# base. The unit runs patch-due.sh and reads this file from ~/broker, so a
+# change here lands by merge and pull, then install-due.sh --check.
+# The check is not a step: quiet binds apply.sh, and the :00:30 tick reads no
+# Redis and not dump.rdb.
+patch-due 01M9XKAM2Z1QY48RJD4QSREFYX
+
 # --- checks (never root: they run as the invoking user, here exedev) -------
 # Redis answers, and anonymous is still refused. NOAUTH writes no ACL LOG
 # entry (measured 2026-10-13 on 7.0; valkey-cli against Valkey 7.2.14 answers the
