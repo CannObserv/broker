@@ -159,6 +159,8 @@ anywhere.
 | the co-pypi reader | `/etc/broker/co-pypi-reader.json` | 0640 root:exedev | `scripts/co-pypi.sh` mints the index token from it; every build's `uv sync` needs that token (#144) |
 | the co-status check-in | `/etc/broker/status.env` | 0400 root | the monitor id is node-agnostic; the same monitor continues |
 | the drift check's key | `/etc/broker/status-checkin.key` | 0400 root | the same key as `status.env`, copied from it (`deploy/README.md`, *The drift check*); not a second secret to keep |
+| the disk sensor's key | `/etc/cannobserv/disk-gc/checkin.key` | 0600 root | the same key again, copied root to root from the drift check's (#127, [HOST-DISK.md](HOST-DISK.md)); not a second secret to keep |
+| the patch-due check's key | `/etc/patching-hosts/status-checkin.key` | 0600 root | the same key again, copied the same way (#187); `install-due.sh` reads `key_file_ok: false` on any other mode or owner; not a second secret to keep |
 | the backup writer | `/etc/broker/backup.env` + `/etc/broker/co-broker-backup.json` | 0400 root | also what the **restore** reads with - `objectViewer` lists and downloads |
 
 **Not on the list, deliberately** (CannObserv/broker#52): `requirepass`, which the

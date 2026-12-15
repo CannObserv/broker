@@ -165,7 +165,12 @@ notifier, replicator and watcher vendor, less what does not apply here, plus
 `using-mayfly-chat` (#63), which the cohort adopts together
 (gregoryfoster/skills#302), and `patching-hosts` (#67), the cohort's scheduled
 OS patching run (gregoryfoster/skills#313). Its host knob is
-`.skills/patching-hosts`, a real file the skill reads and never writes. And
+`.skills/patching-hosts`, a real file the skill reads and never writes. Its
+`patch-due` line (#187) names the co-status monitor that
+`patching-hosts-due.timer` checks in to hourly, so a missed weekly window
+pages with no session running (#140); the unit runs the script and reads the
+knob from `~/broker`, so a skills bump or a knob merge changes it on the next
+pull: run `install-due.sh --check` after either. And
 `coordinating-epics` (#99), #80's check-in protocol as a skill
 (gregoryfoster/skills#348): git, an authenticated `gh` and python3 3.9+, no
 knob. Vendoring it is not adopting it; #80's coordinator adopts it. And
