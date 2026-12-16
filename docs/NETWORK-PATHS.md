@@ -64,12 +64,14 @@ tracked configs would not (#193):
 - `deploy/redis.conf.broker`, the `bind`.
 - `.skills/patching-hosts`, the tailnet `health` line every patching step checks.
 
-So a rebuild keeps the address (operator, 2026-12-16). In
-[RECOVERY.md](RECOVERY.md)'s step 0, in the Tailscale admin console:
+So a rebuild keeps the address (operator, 2026-12-16), in
+[RECOVERY.md](RECOVERY.md)'s step 0:
 
-1. Remove the old machine, so the name `broker` is free.
-2. Join the new node as `broker` under `tag:broker`.
-3. Edit the new machine's IPv4 to `100.97.91.19`. "You can also change the
+1. In the Tailscale admin console, remove the old machine, so the name `broker`
+   is free.
+2. On the new node, join as `broker` under `tag:broker`. No runbook here covers
+   the join itself.
+3. In the console, edit the new machine's IPv4 to `100.97.91.19`. "You can also change the
    IPv4 address of a node at any time by an admin in your tailnet"
    (https://tailscale.com/kb/1304/ip-pool, in beta). No API or CLI route is
    documented.
