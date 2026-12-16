@@ -131,6 +131,8 @@ class TestCounts:
             # deploy.sh runs the checkout's copy, never the release's.
             "scripts/co-pypi.sh",
             "scripts/co_pypi_token.py",
+            "scripts/co_pypi_wheels.py",
+            "scripts/co_pypi_closure_diff.py",
             "scripts/audit_lock.sh",
             ".gitmodules",
             "srcery/x.py",
