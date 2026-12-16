@@ -329,7 +329,7 @@ sudo systemctl enable --now broker-bus-health.timer broker-backup.timer
 readlink /srv/broker/live || ~/broker/scripts/deploy.sh
 sudo systemctl start broker-backup.service && journalctl -u broker-backup -n 3 -o cat --no-pager
 set -a; . /etc/broker/.env; set +a
-uv run pytest tests/deploy -rs         # the only skips: test_redis_acl.py's unassigned-DLQ rows
+uv run pytest tests/deploy -rs         # the only skips: test_redis_acl.py's unassigned-DLQ rows, and step 7's conf
 ```
 
 Both units run `live` (#107, #108): a run before the deploy fails at `chdir`,
@@ -339,6 +339,29 @@ The first probe tick after the timer starts should be `finding_count: 0`; the
 `stream-reset` check will not fire, because `entries-added` on a restored
 stream is whatever the snapshot recorded and the probe's own state file was
 lost with the node.
+
+### 7. The check-ins the deploy does not install
+
+The disk GC and the patch-due check come from the vendored skills. Their
+monitors read *missing* until each is reinstalled, a host step the owner
+approves (#189). Both skills are in the submodule: `bash .skills/doctor.sh` in
+`~/broker` first.
+
+- **Disk GC:** [HOST-DISK.md](HOST-DISK.md), *The disk GC*. Install from the
+  skill's pin, write `disk-gc.conf` from *The config* before the report-only
+  run, then the timers. The monitor and key carry over.
+- **Patch-due:** the skill's `references/due.md`, *Turning it on*, steps 4-6,
+  from `~/broker`'s top directory, never a worktree, whose path the unit
+  would pin (#187):
+
+  ```bash
+  sudo bash skills/patching-hosts/scripts/install-due.sh --host co-broker --config /home/exedev/broker/.skills/patching-hosts
+  sudo bash skills/patching-hosts/scripts/patch-due.sh --host co-broker --print
+  ```
+
+  Enable `patching-hosts-due.timer` at `ok` or `due`. The run record
+  (`/var/backups`) went with the old node, so anything pending reads `no-run`:
+  the catch-up run first.
 
 ---
 
