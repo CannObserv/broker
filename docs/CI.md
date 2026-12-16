@@ -189,7 +189,7 @@ table: `uv.lock` holds each file's sha256 as the index served it.
   `uv lock --locked` reads the lock alone (measured offline), so it needs none.
   `tests/deploy/test_workflow_pins.py` holds the token to that one step in each.
 - The node: `/etc/broker/co-pypi-reader.json`, `root:exedev` `0640`
-  (`BROKER_CO_PYPI_KEY` overrides the path; `GOOGLE_APPLICATION_CREDENTIALS`
+  (`CO_PYPI_KEY` overrides the path; `GOOGLE_APPLICATION_CREDENTIALS`
   never does). `scripts/co-pypi.sh <uv command>` mints a one-hour token with
   `scripts/co_pypi_token.py` and execs the command with the pair set. It starts
   from an allowlisted environment, so a sourced `.env`'s PATs reach neither uv.
@@ -201,6 +201,21 @@ table: `uv.lock` holds each file's sha256 as the index served it.
 A mint that fails names the key path and the exception, never the token. A
 `401` from the index with a token set is the SA's binding on the repository;
 without one, a uv command that should have gone through the wrapper.
+
+**The scripts are the shared co-pypi set** (#190): `deploying-releases`' version
+3 (gregoryfoster/skills#632, #652, #454), extracted from broker's own #144 pair.
+`scripts/co-pypi.sh` and `scripts/co_pypi_token.py` are the wrapper and minter;
+`scripts/co_pypi_wheels.py` fetches a package's wheels at two versions through
+the wrapper, and `scripts/co_pypi_closure_diff.py` diffs the import closure
+across them: what a co-core pin move runs before its relock
+(`deploying-releases/references/pin-moves.md`). The minter derives its default
+key from `[project].name`; `tests/deploy/test_dependency_index.py` pins that it
+is the node's. Each file carries a version and sha256 marker that the installed
+`tests/test_co_pypi*.py` hold it to, so none is edited here: a gap is an issue
+on gregoryfoster/skills. ruff excludes the three Python files (`pyproject.toml`,
+`[tool.ruff]`). An upgrade, after a skills bump, is
+`bash skills-vendor/gregoryfoster-skills/skills/deploying-releases/scripts/install.sh --co-pypi`;
+with `--check` it changes nothing and reads `current <installed> <vendored>`.
 
 **The cache.** `ci.yml`'s setup-uv sets `prune-cache: true`: the repo is
 public, and an unpruned cache would hold co-core from the private index. The

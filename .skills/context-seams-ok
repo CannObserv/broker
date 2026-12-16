@@ -181,8 +181,6 @@ docs/SKILLS.md :: | `adopting-dependabot` | Adopted by hand before it shipped (#
 .github/workflows/ci.yml :: # what scripts/deploy.sh deploys one from: docs/CI.md, *The local gate's
 pyproject.toml :: # version docs/CI.md names, which tests/deploy/test_shellcheck_gate.py holds.
 pyproject.toml :: # `bash scripts/co-pypi.sh uv ...` (docs/CI.md, The co-pypi index).
-scripts/co-pypi.sh :: # scripts/deploy.sh calls it in a release. Details: docs/CI.md, The co-pypi index.
-scripts/co_pypi_token.py :: f" {type(exc).__name__}: {exc}. The key: docs/CI.md, The co-pypi index.",
 scripts/shellcheck.sh :: # binary: shellcheck-py from uv.lock's lint group (docs/CI.md, Shell lint).
 tests/deploy/test_dependabot.py :: ``docs/CI.md``). No
 tests/deploy/test_dependabot.py :: commit reaches ``main`` as it is, by a merge on GitHub (docs/CI.md, #168).

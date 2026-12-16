@@ -759,7 +759,7 @@ was resolved at build, so nothing resolves at start (CannObserv/broker#37, #107)
 co-core is pinned to cannobserv's Artifact Registry index, `explicit`, in
 `pyproject.toml`. Each build's `uv sync --locked` runs through the checkout's
 `scripts/co-pypi.sh`, which mints a one-hour access token from
-`/etc/broker/co-pypi-reader.json` (`root:exedev`, `0640`; `BROKER_CO_PYPI_KEY`
+`/etc/broker/co-pypi-reader.json` (`root:exedev`, `0640`; `CO_PYPI_KEY`
 overrides the path) and hands it to that one uv. In the checkout, the same
 wrapper runs any sync that downloads and any `uv lock` (AGENTS.md). A key that
 mints nothing fails the build before anything switched.

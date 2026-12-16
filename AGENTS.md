@@ -151,8 +151,10 @@ Types: feat, fix, refactor, docs, test, chore.
 deploy/          the node's artifacts + the probe, backup and drift units;
                  see deploy/README.md
 docs/            one reference doc per topic - see Detail Docs below
-scripts/         deploy.sh (#106); co-pypi.sh + co_pypi_token.py (the index token,
-                 #144; must not import the project); audit_lock.sh (#86)
+scripts/         deploy.sh (#106); the co-pypi set, deploying-releases' and never
+                 edited here (#190): co-pypi.sh + co_pypi_token.py (the index
+                 token, #144), co_pypi_wheels.py + co_pypi_closure_diff.py (pin
+                 moves); none imports the project; audit_lock.sh (#86)
 src/broker/      bus_health.py (the probe), backup.py, restore.py,
                  revision.py (the build id, #105), drift.py (#110), checkin.py
                  (co-status), logging.py (service-local, not a mirror)
