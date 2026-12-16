@@ -8,7 +8,8 @@ first (CannObserv/broker#14 review, finding 8), the participant table on
 2026-10-07.
 How each rides out a broker outage came from
 [RESTART-WINDOW.md](RESTART-WINDOW.md) on 2026-10-15, for the same reason.
-This node's own public DNS, which rides on tailscaled, is here too (#159).
+This node's own public DNS, which rides on tailscaled, is here too (#159), and
+how a rebuild keeps this node's address (#193).
 
 ## Participants, hosts and paths
 
@@ -50,7 +51,49 @@ until the row follows. A host table here has rotted silently before: the one in
 watcher's VM for days after both had moved.
 
 The measured latency from each participant, the path beside every number, and
-the accepted DERP risk: the two sections below.
+the accepted DERP risk: the two sections after the next.
+
+## The address on a rebuild
+
+The broker row's `100.97.91.19` is the one address this node's own config pins.
+Participants reach `broker` by name and would follow a new address; three
+tracked configs would not (#193):
+
+- `deploy/valkey-server.service.d/broker.conf`, the `ExecStartPre=` wait: on
+  any other address it exits 1 after 90 s, and `valkey-server` never starts.
+- `deploy/redis.conf.broker`, the `bind`.
+- `.skills/patching-hosts`, the tailnet `health` line every patching step checks.
+
+So a rebuild keeps the address (operator, 2026-12-16), in
+[RECOVERY.md](RECOVERY.md)'s step 0:
+
+1. In the Tailscale admin console, remove the old machine, so the name `broker`
+   is free.
+2. On the new node, join as `broker` under `tag:broker`. No runbook here covers
+   the join itself.
+3. In the console, edit the new machine's IPv4 to `100.97.91.19`. "You can also change the
+   IPv4 address of a node at any time by an admin in your tailnet"
+   (https://tailscale.com/kb/1304/ip-pool, in beta). No API or CLI route is
+   documented.
+
+Then confirm on the node, before step 3 starts `valkey-server`:
+
+```bash
+tailscale ip -4                                         # -> 100.97.91.19
+grep -A1 -F -- '|-- 100.97.91.19' /proc/net/fib_trie    # -> a "/32 host LOCAL" line: the wait's own check
+```
+
+Tailscale lists an admin's change among the cases where a node "gets a new IP
+address when it rejoins a tailnet"
+(https://tailscale.com/kb/1033/ip-and-dns-addresses), so the node may hold the
+old address until it reconnects. If it does, `sudo systemctl restart tailscaled`
+and confirm again: nothing on the bus runs before step 3 (not rehearsed).
+
+**If the console will not assign it, the rebuild stops there.** Whether a
+removed machine's address is free at once is not documented. Moving the three
+configs to a new address is the operator's call (#193, option 2), not a runbook
+step: it changes tracked files and the tests that pin them,
+`tests/deploy/test_installed_redis_config_matches_repo.py`.
 
 ## Latency, with the path beside every number
 
