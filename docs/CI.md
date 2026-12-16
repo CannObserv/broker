@@ -203,7 +203,8 @@ A mint that fails names the key path and the exception, never the token. A
 without one, a uv command that should have gone through the wrapper.
 
 **The scripts are the shared co-pypi set** (#190): `deploying-releases`' version
-3 (gregoryfoster/skills#632, #652, #454), extracted from broker's own #144 pair.
+3 (gregoryfoster/skills#632, gregoryfoster/skills#652,
+gregoryfoster/skills#454), extracted from broker's own #144 pair.
 `scripts/co-pypi.sh` and `scripts/co_pypi_token.py` are the wrapper and minter;
 `scripts/co_pypi_wheels.py` fetches a package's wheels at two versions through
 the wrapper, and `scripts/co_pypi_closure_diff.py` diffs the import closure
