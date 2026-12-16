@@ -237,6 +237,7 @@ Left out:
 | `vendoring-openapi-client` | Broker calls no HTTP API |
 | `auditing-ci-cost` | One CI workflow; no sibling vendors it either |
 | `adopting-dependabot` | Adopted by hand before it shipped (#90): [CI.md](CI.md) |
+| `deploying-releases` | Its core is broker's own `deploy.sh` (#106); its co-pypi set is installed from the submodule path (#190): [CI.md](CI.md) |
 | `reviewing-code`, `-php`, `-python-click` | Other stack variants of the review skill |
 | `shipping-work-php`, `-python-click` | Retired with this repo's variant: `shipping-work` replaces all three (#133) |
 

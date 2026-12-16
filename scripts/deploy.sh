@@ -165,7 +165,7 @@ git -C "$SRC" rev-parse --git-dir >/dev/null 2>&1 ||
 
 # co-core is private: the release's uv sync reads the co-pypi index through this
 # checkout's wrapper, which mints the reader's token for that one uv (#144). The
-# key is /etc/broker/co-pypi-reader.json, or BROKER_CO_PYPI_KEY.
+# key is /etc/broker/co-pypi-reader.json, or CO_PYPI_KEY.
 CO_PYPI="$SRC/scripts/co-pypi.sh"
 [[ -f "$CO_PYPI" ]] || die "$CO_PYPI is missing; run from a checkout of #144 or later"
 

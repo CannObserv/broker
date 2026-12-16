@@ -131,7 +131,8 @@ node-only live tests read the broker as `acladmin` and write nothing. The ACL de
   cannobserv#384 and why this repo depends on co-core. See
   `docs/BUS-HEALTH.md`, "Mirrored constants".
 - **No em dashes.** ASCII `-`.
-- **No inline module imports.** Ruff `PLC0415`.
+- **No inline module imports.** Ruff `PLC0415`. Except the co-pypi set's minter:
+  upstream's, ruff-excluded (#190). Do not "fix" it.
 - All UTC, ISO 8601.
 
 ## Commit Messages
@@ -149,8 +150,8 @@ Types: feat, fix, refactor, docs, test, chore.
 deploy/          the node's artifacts + the probe, backup and drift units;
                  see deploy/README.md
 docs/            one reference doc per topic - see Detail Docs below
-scripts/         deploy.sh (#106); co-pypi.sh + co_pypi_token.py (the index token,
-                 #144; must not import the project); audit_lock.sh (#86)
+scripts/         deploy.sh (#106); co-pypi.sh + co_pypi_*.py, the shared co-pypi
+                 set (#190, docs/CI.md); audit_lock.sh (#86)
 src/broker/      bus_health.py (the probe), backup.py, restore.py,
                  revision.py (the build id, #105), drift.py (#110), checkin.py
                  (co-status), logging.py (service-local, not a mirror)

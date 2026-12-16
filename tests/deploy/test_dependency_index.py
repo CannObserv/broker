@@ -17,9 +17,10 @@ and each is a test here, because each one breaks quietly:
 * **The lock carries each file's sha256.** That is what retired #125's digest
   table: ``uv sync --locked`` refuses a file that misses the lock's hash.
 
-Pure file reads: no network.
+Pure file reads, and the minter loaded without running it: no network.
 """
 
+import importlib.util
 import tomllib
 from pathlib import Path
 
@@ -145,3 +146,16 @@ def test_the_wrappers_group_is_locked_and_needs_nothing_from_the_index():
 
 def test_the_wheelhouse_group_is_gone():
     assert "wheelhouse" not in PYPROJECT["dependency-groups"]
+
+
+def test_the_wrapper_reads_the_nodes_reader_key():
+    """#190: the shared minter derives its default key from ``[project].name``.
+    For this checkout that must stay the node's key, the path AGENTS.md,
+    docs/CI.md, deploy/README.md and docs/RECOVERY.md name; upstream's own test
+    of the derivation uses a stand-in pyproject, so only this one pins it."""
+    spec = importlib.util.spec_from_file_location(
+        "co_pypi_token", REPO / "scripts" / "co_pypi_token.py"
+    )
+    minter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(minter)
+    assert minter.key_path({}) == "/etc/broker/co-pypi-reader.json"
