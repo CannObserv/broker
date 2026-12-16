@@ -65,7 +65,22 @@ target-version = "py312"
 # refresh hook moves them without review, so linting them here would let an
 # upstream commit fail this repo's gate - locally only, as CI never checks the
 # submodule out. See docs/SKILLS.md.
-extend-exclude = ["skills-vendor/"]
+#
+# The co-pypi set's three Python files are deploying-releases' (#190,
+# gregoryfoster/skills#632), installed by `install.sh --co-pypi` and never edited
+# here: tests/test_co_pypi*.py hold each to its own sha256 marker. Linted here,
+# all three fail (the 101-character marker on line 3 is E501 at this
+# line-length), the minter is formatted at ruff's default 88, and its
+# `mint_token` imports google-auth inline (PLC0415) so the rest of the module
+# runs without the co-pypi group. A `ruff --fix` or format pass would edit them.
+# The exclude is the sanctioned exception to AGENTS.md's "No inline module
+# imports"; tests/test_co_pypi.py and its two siblings assert it.
+extend-exclude = [
+    "skills-vendor/",
+    "scripts/co_pypi_token.py",
+    "scripts/co_pypi_wheels.py",
+    "scripts/co_pypi_closure_diff.py",
+]
 # The docs are formatted too (#38). ruff 0.16's default `include` takes `*.md`,
 # and `ruff format` rewrites the `python` / `py` fences in a doc; the docs carry
 # only `bash` fences today, so the bump reformatted nothing. gregoryfoster/skills

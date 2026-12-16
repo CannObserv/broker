@@ -131,7 +131,9 @@ node-only live tests read the broker as `acladmin` and write nothing. The ACL de
   cannobserv#384 and why this repo depends on co-core. See
   `docs/BUS-HEALTH.md`, "Mirrored constants".
 - **No em dashes.** ASCII `-`.
-- **No inline module imports.** Ruff `PLC0415`.
+- **No inline module imports.** Ruff `PLC0415`. The co-pypi set's minter is the
+  one exception, excluded from ruff because it is upstream's, never edited here
+  (`pyproject.toml`, `[tool.ruff]`; #190): do not "fix" its import.
 - All UTC, ISO 8601.
 
 ## Commit Messages
