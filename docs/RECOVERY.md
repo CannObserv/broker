@@ -171,9 +171,11 @@ could not be decrypted here. A rebuild mints `acladmin` and `brokeradmin` fresh
 and a new tombstone digest for `default` -
 [NODE-CREDENTIALS.md](NODE-CREDENTIALS.md) - because nothing off the node authenticates as any of them.
 
-Plus the tailnet: the services connect to `broker` by name, so the new node
-has to join as `broker` under `tag:broker`, and the old one has to be removed
-so the name is free. That is done in the Tailscale admin console, not here.
+Plus the tailnet: services connect to `broker` by name, so the new node
+joins as `broker` under `tag:broker` once the old one is removed to free the
+name, then gets the same address before step 3
+([NETWORK-PATHS.md](NETWORK-PATHS.md#the-address-on-a-rebuild)), all
+in the Tailscale admin console.
 
 ### 1. The VM
 
