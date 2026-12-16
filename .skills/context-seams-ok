@@ -175,6 +175,7 @@ docs/STREAMS.md :: | `info.watch-status` | Watcher → **Archiver**
 docs/SKILLS.md :: CI's and the deploy's halves: [CI.md](CI.md), *The local gate's attestation*.
 docs/SKILLS.md :: runs it: [CI.md](CI.md), *Dependabot* (#150).
 docs/SKILLS.md :: | `adopting-dependabot` | Adopted by hand before it shipped (#90): [CI.md](CI.md) |
+docs/SKILLS.md :: | `deploying-releases` | Its core is broker's own `deploy.sh` (#106); its co-pypi set is installed from the submodule path (#190): [CI.md](CI.md) |
 .githooks/pre-commit :: # staged. Enabled per clone, `git config core.hooksPath .githooks` (docs/CI.md).
 .github/dependabot.yml :: # one. How one lands, fast-forwarded onto main locally: docs/CI.md.
 .github/workflows/audit.yml :: # the org's co-pypi registry (#144, docs/CI.md).
