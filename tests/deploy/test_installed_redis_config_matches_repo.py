@@ -28,7 +28,8 @@ provides none.
 Assertions, deliberately split by what they can run against:
 
 - **Pure, always in CI** - the tracked config declares a non-zero cap, carries
-  no secret, and agrees with the drop-in about this node's tailnet address.
+  no secret, and agrees with the drop-in about this node's tailnet address, as
+  does every doc and knob line that names it (#193).
 - **Installed parity, skips off the node** - the two files under
   ``/etc/systemd/system`` and ``/usr/local/sbin`` match their tracked copies, so
   CI and dev clones pass and only a host actually running the broker is
@@ -61,6 +62,16 @@ from tests.deploy.conftest import DEPLOY, outcome_of, pretend_node, read_install
 REPO_REDIS_CONF = DEPLOY / "redis.conf.broker"
 REPO_DROPIN = DEPLOY / "valkey-server.service.d" / "broker.conf"
 REPO_WAIT_SCRIPT = DEPLOY / "wait-for-tailnet-addr.sh"
+
+REPO_ROOT = DEPLOY.parent
+KNOB = REPO_ROOT / ".skills" / "patching-hosts"
+NETWORK_PATHS = REPO_ROOT / "docs" / "NETWORK-PATHS.md"
+RESTART_WINDOW = REPO_ROOT / "docs" / "RESTART-WINDOW.md"
+RECOVERY = REPO_ROOT / "docs" / "RECOVERY.md"
+REBUILD_HEADING = "## The address on a rebuild"
+_WAIT_ARG = re.compile(r"^ExecStartPre=\+\S*wait-for-tailnet-addr\.sh\s+(\S+)", re.MULTILINE)
+# A tailnet address, plain or regex-escaped as the knob spells it.
+_ANY_TAILNET = re.compile(r"100(?:\\?\.\d{1,3}){3}")
 
 INSTALLED_DROPIN = Path("/etc/systemd/system/valkey-server.service.d/broker.conf")
 INSTALLED_WAIT_SCRIPT = Path("/usr/local/sbin/wait-for-tailnet-addr.sh")
@@ -165,21 +176,87 @@ def test_the_tailnet_address_agrees_across_the_two_tracked_files() -> None:
     check re-opens observo#473 (redis races tailscaled and crash-loops); a wait
     checking an address redis does not bind blocks the boot for nothing.
 
-    Non-ephemeral tags plus ``tailscaled.state`` make the address stable, so
-    this is not defending against churn. It is defending against a hand-edit of
-    one file and not the other.
+    Non-ephemeral tags plus ``tailscaled.state`` keep the address on a running
+    node, so this defends against a hand-edit of one file and not the other.
+    A rebuild has no ``tailscaled.state``: NETWORK-PATHS.md, *The address on
+    a rebuild* (#193).
     """
     bind = parse_directives(REPO_REDIS_CONF.read_text())["bind"].split()
     tailnet = [addr for addr in bind if addr != "127.0.0.1"]
     assert len(tailnet) == 1, f"expected exactly one non-loopback bind, got {tailnet}"
 
-    exec_start_pre = re.search(
-        r"^ExecStartPre=\+\S*wait-for-tailnet-addr\.sh\s+(\S+)",
-        REPO_DROPIN.read_text(),
-        re.MULTILINE,
-    )
+    exec_start_pre = _WAIT_ARG.search(REPO_DROPIN.read_text())
     assert exec_start_pre, "the drop-in must wait for the tailnet address before redis binds it"
     assert exec_start_pre.group(1) == tailnet[0]
+
+
+def tailnet_address() -> str:
+    """The address, read off the drop-in's wait: never spelled in a test."""
+    match = _WAIT_ARG.search(REPO_DROPIN.read_text())
+    assert match, "the drop-in must wait for the tailnet address before redis binds it"
+    return match.group(1)
+
+
+def _one_line(path: Path, marker: str) -> str:
+    lines = [line for line in path.read_text().splitlines() if marker in line]
+    assert len(lines) == 1, f"{path.name}: one line holding {marker!r}, got {len(lines)}"
+    return lines[0]
+
+
+@pytest.mark.parametrize(
+    ("path", "marker"),
+    [
+        (KNOB, "health ss "),
+        (NETWORK_PATHS, "| broker | `broker` |"),
+        (RESTART_WINDOW, "# -> 127.0.0.1:6379 AND"),
+    ],
+    ids=["knob-health", "network-paths-row", "restart-window-output"],
+)
+def test_every_other_place_names_the_drop_ins_address(path: Path, marker: str) -> None:
+    """Beyond the two configs above, the address is named three more times (#193):
+    the knob's health line after every patching step, NETWORK-PATHS.md's broker
+    row, and RESTART-WINDOW.md's expected ``ss`` output. Each is a check an
+    operator or the skill compares against, so one left behind reads as a fault
+    on a healthy node. The knob spells it as a regex, ``100\\.97\\...``."""
+    found = [a.replace("\\", "") for a in _ANY_TAILNET.findall(_one_line(path, marker))]
+    assert found == [tailnet_address()], f"{path.name}: {found}"
+
+
+def _github_anchor(heading: str) -> str:
+    text = heading.lstrip("#").strip().lower()
+    return re.sub(r"[^a-z0-9 -]", "", text).replace(" ", "-")
+
+
+def test_network_paths_says_how_a_rebuild_keeps_the_address() -> None:
+    """A rebuilt node on a new address never starts ``valkey-server``: the wait
+    exits 1 after 90 s (#193). The operator kept the address (2026-12-16), so
+    the section says how, how to confirm it on the node before RECOVERY.md's
+    step 3, and which three configs would otherwise have to follow."""
+    text = NETWORK_PATHS.read_text()
+    assert REBUILD_HEADING in text, f"{NETWORK_PATHS.name} has no {REBUILD_HEADING!r}"
+    section = text.split(REBUILD_HEADING, 1)[1].split("\n## ", 1)[0]
+    needles = (
+        f"`{tailnet_address()}`",
+        "deploy/valkey-server.service.d/broker.conf",
+        "deploy/redis.conf.broker",
+        ".skills/patching-hosts",
+        "tailscale ip -4",
+        "/proc/net/fib_trie",
+        "https://tailscale.com/kb/1304/ip-pool",
+    )
+    missing = [n for n in needles if n not in section]
+    assert not missing, f"{REBUILD_HEADING!r} does not name {missing}"
+    assert set(_ANY_TAILNET.findall(section)) == {tailnet_address()}, "every command names it"
+
+
+def test_recovery_step_0_points_at_it() -> None:
+    """Step 0 is where the tailnet is prepared, before step 3's first start
+    reaches the wait. A pointer, not the procedure: RECOVERY.md runs at its
+    per-doc budget."""
+    text = RECOVERY.read_text()
+    step_0 = text[text.index("### 0. ") : text.index("### 1. ")]
+    link = f"(NETWORK-PATHS.md#{_github_anchor(REBUILD_HEADING)})"
+    assert link in step_0, f"{RECOVERY.name} step 0 does not link {link}"
 
 
 def test_the_dropin_does_not_override_execstart() -> None:
