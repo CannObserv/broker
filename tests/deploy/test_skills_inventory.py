@@ -110,8 +110,8 @@ def test_reviewing_code_is_the_unified_skill() -> None:
     dangles once release 2 deletes it."""
     for root in (SKILLS, CLAUDE_SKILLS):
         links = _links(root)
-        assert "reviewing-code" in links
-        assert not {name for name in links if name.startswith("reviewing-code-")}
+        assert "reviewing-code" in links, root
+        assert not {name for name in links if name.startswith("reviewing-code-")}, root
 
 
 def _knob_lines(path: Path) -> list[str]:
