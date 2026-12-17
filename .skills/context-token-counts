@@ -1,25 +1,25 @@
-# <bytes> <tokens> <path> — per-file token calibration (#145)
+# <bytes> <tokens> <path> — per-file token calibration (gregoryfoster/skills#145)
 # Written by measure-context.sh --exact; regenerate rather than hand-edit.
 # The offline estimators prefer a file's own last exact measurement to the
 # repo-wide figure in .skills/context-token-ratio, falling back to it for a
 # file never counted exactly or since drifted far from the size recorded here.
-14007 5864 AGENTS.md
+14073 5911 AGENTS.md
 21879 8697 docs/ACL-CUTOVER.md
 20376 8450 docs/BUS-HEALTH.md
-12513 5081 docs/CI.md
+14961 6041 docs/CI.md
 4205 1598 docs/CONSUMER-REGISTRATIONS.md
 9084 3583 docs/DLQ-DRAINING.md
-7555 3196 docs/HOST-DISK.md
+8524 3644 docs/HOST-DISK.md
 5044 2033 docs/INCIDENT-2026-09-10.md
 3621 1476 docs/LOSS-DETECTION.md
 12086 4722 docs/LWW-CAP.md
 8901 3375 docs/MEMORY-PROTECTION.md
-16791 6876 docs/NETWORK-PATHS.md
+18847 7680 docs/NETWORK-PATHS.md
 10369 4504 docs/NODE-CREDENTIALS.md
 4357 1706 docs/NON-STREAM-KEYS.md
-23444 9321 docs/RECOVERY.md
+25048 9996 docs/RECOVERY.md
 23181 9390 docs/RESTART-WINDOW.md
-15541 6185 docs/SKILLS.md
+16593 6592 docs/SKILLS.md
 11173 4163 docs/SOCRATICODE.md
 21425 8445 docs/STREAMS.md
 10547 4008 docs/UNDELIVERED-CONSUMERS.md
