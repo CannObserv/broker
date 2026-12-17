@@ -22,6 +22,11 @@ What the shape here buys, against the reference's step-level skip:
 - **``!cancelled()``.** A lint failure still runs the tests, attested or not:
   the attest step never ran, so its output is empty.
 
+Its evaluator also renders ci.yml's and audit.yml's concurrency group per
+event (#196): a run on main is a group of its own, by event and commit, so a
+newer run replaces a pending one only when it is the same event on the same
+commit, the run scripts/deploy.sh then reads.
+
 No YAML parser here (none is a dependency, and uv.lock is a runtime file), so
 the workflow is read by its fixed indentation, as test_workflow_pins.py does.
 """
@@ -35,6 +40,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
+AUDIT = ROOT / ".github" / "workflows" / "audit.yml"
 HEAVY = "pytest"
 CHEAP = "lint + test"
 
@@ -84,11 +90,12 @@ def _condition() -> str:
 
 # --- a GitHub expression, evaluated -----------------------------------------
 #
-# Just enough of the expression language for the one condition: property
-# paths, string literals, ==, !=, &&, ||, !, parentheses, startsWith() and
-# cancelled(). A missing property is null, which equals no string, as on Actions.
-# Strings compare ignoring case there, startsWith() too, so both sides are
-# case-folded here (CR 3).
+# Just enough of the expression language for the pytest job's condition and
+# the concurrency group: property paths, string literals, ==, !=, &&, ||, !,
+# parentheses, startsWith() and cancelled(). A missing property is null, which
+# equals no string and is falsy, as on Actions. && and || return an operand,
+# as Python's and/or do. Strings compare ignoring case there, startsWith() too,
+# so both sides are case-folded here (CR 3); a group name is case-insensitive.
 
 
 class _Null:
@@ -100,6 +107,12 @@ class _Null:
 
     def __hash__(self) -> int:
         return 0
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __str__(self) -> str:
+        return ""
 
 
 class _Ctx:
@@ -113,7 +126,7 @@ class _Ctx:
         return value.casefold() if isinstance(value, str) else value
 
 
-def _evaluate(expr: str, context: dict, *, cancelled: bool = False) -> bool:
+def _value(expr: str, context: dict, *, cancelled: bool = False):
     py = expr.replace("&&", " and ").replace("||", " or ")
     py = re.sub(r"!(?!=)", " not ", py)
     py = re.sub(r"'([^']*)'", lambda m: repr(m.group(1).casefold()), py)
@@ -121,14 +134,47 @@ def _evaluate(expr: str, context: dict, *, cancelled: bool = False) -> bool:
     names = {k: _Ctx(v) for k, v in context.items()}
     names["startsWith"] = lambda s, p: isinstance(s, str) and s.startswith(p)
     names["cancelled"] = lambda: cancelled
-    return bool(eval(py, {"__builtins__": {}}, names))  # noqa: S307 - our own workflow
+    return eval(py, {"__builtins__": {}}, names)  # noqa: S307 - our own workflow
+
+
+def _evaluate(expr: str, context: dict, *, cancelled: bool = False) -> bool:
+    return bool(_value(expr, context, cancelled=cancelled))
+
+
+def _render(template: str, context: dict) -> str:
+    """A string with ``${{ }}`` in it, each expression replaced by its value."""
+
+    def one(m: re.Match) -> str:
+        value = _value(m.group(1), context)
+        return str(value).lower() if isinstance(value, bool) else str(value)
+
+    return re.sub(r"\$\{\{\s*(.+?)\s*\}\}", one, template)
 
 
 REPO = "CannObserv/broker"
 
 
-def _context(event: str, *, attested: str = "yes", ref: str = "refs/heads/main", **pr) -> dict:
-    github = {"event_name": event, "ref": ref, "repository": REPO}
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _context(
+    event: str,
+    *,
+    attested: str = "yes",
+    ref: str = "refs/heads/main",
+    sha: str = SHA,
+    workflow: str = "CI",
+    **pr,
+) -> dict:
+    # head_ref is the PR's branch, and an empty string on any other event.
+    github = {
+        "event_name": event,
+        "ref": ref,
+        "repository": REPO,
+        "sha": sha,
+        "workflow": workflow,
+        "head_ref": pr.get("head_ref", "topic") if event == "pull_request" else "",
+    }
     if event == "pull_request":
         github["event"] = {
             "pull_request": {
@@ -244,3 +290,81 @@ def test_a_schedule_and_a_dispatch_run_the_heavy_tier_on_main():
     assert re.search(
         r"^  schedule:\n(?:    #.*\n)*    - cron: \"[\d*]+ [\d*]+ \* \* \*\"$", on, re.M
     )
+
+
+# --- the concurrency group (#196) --------------------------------------------
+#
+# A group keeps one pending run, and a newer queued run cancels it whatever
+# cancel-in-progress says. Keyed on main's ref, a push, a dispatch and the
+# schedule of every commit shared one group, so one could replace another
+# commit's pending run, or another event's run of the same one. Keyed on event
+# and commit, a run is replaced only by a newer run of the same event on the
+# same commit: what scripts/deploy.sh's newest_run reads.
+
+WORKFLOWS = [pytest.param(CI, id="ci"), pytest.param(AUDIT, id="audit")]
+MAIN_EVENTS = ["push", "schedule", "workflow_dispatch"]
+OTHER_SHA = "fedcba9876543210fedcba9876543210fedcba98"
+CONCURRENCY = re.compile(r"^concurrency:\n  group: (.+)\n  cancel-in-progress: (.+)$", re.M)
+
+
+def _concurrency(workflow: Path, event: str, **kw) -> tuple[str, str]:
+    """The workflow's group and cancel-in-progress, rendered for one event."""
+    text = workflow.read_text()
+    (name,) = re.findall(r"^name: (.+)$", text, re.M)
+    found = CONCURRENCY.search(text)
+    assert found, f"{workflow.name} declares a workflow-level concurrency group"
+    context = _context(event, workflow=name, **kw)
+    return _render(found.group(1), context), _render(found.group(2), context)
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+@pytest.mark.parametrize("event", MAIN_EVENTS)
+def test_a_run_on_main_keys_on_its_event_and_commit(workflow, event):
+    group, cancel = _concurrency(workflow, event)
+    assert SHA in group
+    assert event in group
+    assert "refs/heads/main" not in group
+    assert cancel == "false"
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+@pytest.mark.parametrize("event", MAIN_EVENTS)
+def test_two_commits_on_main_get_two_groups(workflow, event):
+    assert _concurrency(workflow, event)[0] != _concurrency(workflow, event, sha=OTHER_SHA)[0]
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+def test_each_event_on_one_commit_gets_its_own_group(workflow):
+    """A schedule or a dispatch queued while a push run of the same commit
+    waits cannot replace it, nor each other."""
+    groups = {_concurrency(workflow, event)[0] for event in MAIN_EVENTS}
+    assert len(groups) == len(MAIN_EVENTS)
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+def test_a_pull_request_keys_on_its_branch_and_cancels_in_progress(workflow):
+    group, cancel = _concurrency(workflow, "pull_request", head_ref="topic")
+    assert cancel == "true"
+    assert _concurrency(workflow, "pull_request", head_ref="topic", sha=OTHER_SHA)[0] == group
+    assert _concurrency(workflow, "pull_request", head_ref="other")[0] != group
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+@pytest.mark.parametrize("event", MAIN_EVENTS)
+def test_a_pull_request_never_shares_a_group_with_a_run_on_main(workflow, event):
+    """Not even from a branch named for the commit."""
+    pr = _concurrency(workflow, "pull_request", head_ref=SHA)[0]
+    assert pr != _concurrency(workflow, event)[0]
+
+
+def test_ci_and_audit_key_alike():
+    """One rule for both, so ci.yml's reason covers audit.yml's key."""
+    assert CONCURRENCY.search(AUDIT.read_text()).groups() == (
+        CONCURRENCY.search(CI.read_text()).groups()
+    )
+
+
+def test_the_evaluator_renders_null_as_falsy_and_empty():
+    assert _value("github.event.pull_request.head.ref || github.sha", _context("push")) == SHA
+    assert _render("a-${{ github.head_ref }}-b", _context("push")) == "a--b"
+    assert _render("${{ github.event_name == 'push' }}", _context("push")) == "true"

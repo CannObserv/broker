@@ -26,8 +26,10 @@ on:
 permissions:
   contents: read
 
+# One group per pull request, and per event and commit on main, as in ci.yml,
+# for the reason given there (#196).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

@@ -1392,8 +1392,9 @@ class TestAnAttestedCommit:
         assert_nothing_happened(world)
 
     def test_a_cancelled_full_run_says_dispatch_again(self, world):
-        """Dispatch, schedule and push runs on main share one concurrency
-        group, which replaces a pending run when another queues."""
+        """A run on main is a concurrency group of its own, by event and commit
+        (#196): only a newer dispatch replaces a pending one, and that is the run
+        read. So a cancel is by hand or by GitHub itself, and a dispatch redoes it."""
         full = ci_run(8, world.main[-1], event="workflow_dispatch", conclusion="cancelled")
         self.attested(world, full)
         world.ci_jobs(8, **{JOB: "absent", HEAVY: "absent"})

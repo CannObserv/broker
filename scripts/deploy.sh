@@ -437,10 +437,11 @@ ci_gate() {
     kind=full
     judge "$run"
   fi
-  # Cancelled is not a verdict, and has nothing to fix. ci.yml cancels no push
-  # run in progress, but a pending one is replaced when a newer push queues
-  # behind a running one, and the skills hook pushes unprompted. Dispatch,
-  # schedule and push runs on main share that one concurrency group.
+  # Cancelled is not a verdict, and has nothing to fix. ci.yml cancels no run
+  # on main in progress, and each is a concurrency group of its own, by event
+  # and commit (#196): a pending one is replaced only by a newer run of the
+  # same event on the same commit, the one newest_run reads. So the run read
+  # here was cancelled by hand or by GitHub itself, never by another queuing.
   # A dispatch runs main's tip, so it never covers a commit behind it (CR 1).
   if [[ "$CONCLUSION" == cancelled && "$kind" == full && "$sha" != "$(git -C "$SRC" rev-parse origin/main)" ]]; then
     remedy="no dispatch can replace it, since one runs main's tip: deploy the tip once its full run passes"
