@@ -357,10 +357,9 @@ def test_a_pull_request_never_shares_a_group_with_a_run_on_main(workflow, event)
     assert pr != _concurrency(workflow, event)[0]
 
 
-@pytest.mark.parametrize("workflow", WORKFLOWS)
-def test_ci_and_audit_key_alike(workflow):
-    """One rule for both, so one reason beside each key covers both."""
-    assert CONCURRENCY.search(workflow.read_text()).groups() == (
+def test_ci_and_audit_key_alike():
+    """One rule for both, so ci.yml's reason covers audit.yml's key."""
+    assert CONCURRENCY.search(AUDIT.read_text()).groups() == (
         CONCURRENCY.search(CI.read_text()).groups()
     )
 
