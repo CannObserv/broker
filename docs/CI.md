@@ -156,9 +156,10 @@ gh run list -w ci.yml -e workflow_dispatch -L 1
 
 - A dispatch and a schedule run `main`'s tip. A commit no longer the tip gets
   neither: deploy the tip once its full run passes, or `--skip-ci`.
-- Push, dispatch and schedule runs on `main` share one concurrency group, and a
-  pending run is replaced when another queues: a cancelled full run is
-  dispatched again.
+- Each run on `main` is a concurrency group of its own, by event and commit
+  (#196): a pending run is replaced only by a newer run of the same event on
+  the same commit, the one `deploy.sh` reads. A cancelled full run was
+  cancelled by hand or by GitHub itself: dispatch it again.
 - A release from before #147 ran its tests as a step of `lint + test`, which
   satisfies `CI_STEPS`, so a rollback to one is gated as before.
 
