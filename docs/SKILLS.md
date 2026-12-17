@@ -194,7 +194,7 @@ decrypted transcript left there is one `git add -A` from a commit.
 **Ship and review are the unified `shipping-work` and `reviewing-code`.**
 Upstream folded the three shipping variants into one skill that detects the stack
 (gregoryfoster/skills#537), and the doctor moved the links onto it from its
-`retired-skills` map (#133). Here it prints `Detected: uv`, with no framework,
+`retired-skills` map (#133). Here `shipping-work` prints `Detected: uv`, with no framework,
 since `fastapi` is not a dependency. So the gate runs every uv check:
 `ruff check`, `ruff format --check`, an import check, and `pytest`,
 integration tests deselected, serially, since the environment has no xdist.
