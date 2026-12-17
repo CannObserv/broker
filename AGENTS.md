@@ -173,8 +173,8 @@ Vendored from `gregoryfoster/skills` into `skills/` (agentskills.io) and
 `.claude/skills/` (Claude Code). Symlinks dangle until the submodule is
 initialised: `bash .skills/doctor.sh`. Work reaches `main` by PR
 (`.skills/merge_mode`, #168), the daily submodule bump and Thursday context
-measurement included. Review is the `-python-fastapi` variant, ship the
-unified `shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
+measurement included. Review is the unified `reviewing-code` (#197), ship
+`shipping-work` (#133): [docs/SKILLS.md](docs/SKILLS.md).
 
 ## Related
 

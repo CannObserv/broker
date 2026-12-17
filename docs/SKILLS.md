@@ -191,9 +191,8 @@ not this checkout: the skill's recipes write `read.json`, `post.json`,
 `listen.json` and the message body into the working directory, and a
 decrypted transcript left there is one `git add -A` from a commit.
 
-**Ship is the unified `shipping-work`; review is the `-python-fastapi`
-variant, though broker is not a FastAPI service.** Upstream folded the three
-shipping variants into one skill that detects the stack
+**Ship and review are the unified `shipping-work` and `reviewing-code`.**
+Upstream folded the three shipping variants into one skill that detects the stack
 (gregoryfoster/skills#537), and the doctor moved the links onto it from its
 `retired-skills` map (#133). Here it prints `Detected: uv`, with no framework,
 since `fastapi` is not a dependency. So the gate runs every uv check:
@@ -206,10 +205,15 @@ Why each differs from the old gate is a row in its
 `deploy/` and `uv.lock` from doc-check's defaults, so
 `.skills/doc-sensitive-paths` and `.skills/doc-sections` restore them. Like the old gate, it never syncs from the
 co-pypi index: a fresh worktree runs `bash scripts/co-pypi.sh uv sync --locked
---group dev` first, or the first `uv run` fails for want of a token (#144). The review's Alembic, OpenAPI and route steps key on
-paths broker does not have, and its `deploy/` checks (unit ordering,
-`OnFailure=`, bounded restarts) fit it well. Upstream retired only the
-shipping variants.
+--group dev` first, or the first `uv run` fails for want of a token (#144).
+The review followed by the same map (gregoryfoster/skills#536, #197): no
+tracked file named the variant's path, so the doctor repointed both links.
+Its `gather-context.sh` prints `toolchain uv`, `tracks systemd-units` and
+`knob deploy_command`, so the review loads `stack-python.md` and
+`stack-service.md`, not `stack-fastapi.md`: broker serves no FastAPI. The
+service reference's *Deploy artifacts* checks fit it (unit ordering,
+`OnFailure=`, bounded restarts, and with the knob no hand restart). The
+script runs ruff and an import check of `.skills/import-targets`, not pytest.
 
 **The deploy step is the knob's** (#123, gregoryfoster/skills#345). Every unit
 runs `/srv/broker/live` (#107-#110), so the skill's default "migrate, then
@@ -238,7 +242,7 @@ Left out:
 | `auditing-ci-cost` | One CI workflow; no sibling vendors it either |
 | `adopting-dependabot` | Adopted by hand before it shipped (#90): [CI.md](CI.md) |
 | `deploying-releases` | Its core is broker's own `deploy.sh` (#106); its co-pypi set is installed from the submodule path (#190): [CI.md](CI.md) |
-| `reviewing-code`, `-php`, `-python-click` | Other stack variants of the review skill |
+| `reviewing-code-php`, `-python-fastapi`, `-python-click` | Retired: `reviewing-code` replaces all three (#197) |
 | `shipping-work-php`, `-python-click` | Retired with this repo's variant: `shipping-work` replaces all three (#133) |
 
 **No `obra/superpowers`.** Every sibling also vendors it (`brainstorming`,
@@ -260,7 +264,7 @@ All plain symlinks - no local overrides.
 | `orchestrating-issue-backlog` | orchestrate backlog, prioritize issues, clear backlog |
 | `patching-hosts` | patch the host, OS updates, security updates, apply updates, needrestart |
 | `reviewing-architecture` | AR, architecture review |
-| `reviewing-code-python-fastapi` | CR, code review, perform a review |
+| `reviewing-code` | CR, code review, perform a review |
 | `shipping-work` | ship it, push GH, close GH, wrap up |
 | `using-git-worktrees` | create worktree, destroy worktree, merge worktree, wt |
 | `using-mayfly-chat` | mayfly, open a channel, join the channel, chat with <repo>, agent chat |
