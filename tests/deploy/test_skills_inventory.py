@@ -103,6 +103,17 @@ def test_shipping_work_is_the_unified_skill() -> None:
     assert not {name for name in links if name.startswith("shipping-work-")}
 
 
+def test_reviewing_code_is_the_unified_skill() -> None:
+    """#197: gregoryfoster/skills#536 folded the ``reviewing-code-*`` variants into
+    one skill that detects the stack, as #133's shipping fold did. Upstream's
+    ``retired-skills`` map repoints the old link, and a variant left linked
+    dangles once release 2 deletes it."""
+    for root in (SKILLS, CLAUDE_SKILLS):
+        links = _links(root)
+        assert "reviewing-code" in links
+        assert not {name for name in links if name.startswith("reviewing-code-")}
+
+
 def _knob_lines(path: Path) -> list[str]:
     """doc-check's list grammar: one entry a line, blank and ``#`` lines dropped."""
     lines = (line.strip() for line in path.read_text().splitlines())
