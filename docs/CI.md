@@ -218,6 +218,12 @@ on gregoryfoster/skills. ruff excludes the three Python files (`pyproject.toml`,
 `[tool.ruff]`). An upgrade, after a skills bump, is
 `bash skills-vendor/gregoryfoster-skills/skills/deploying-releases/scripts/install.sh --co-pypi`;
 with `--check` it changes nothing and reads `current <installed> <vendored>`.
+It never rewrites a test, and `--check` reads `current` while one lags its
+asset, so after a bump `cmp` each `tests/test_co_pypi*.py` with its
+`assets/co-pypi/` source and delete and reinstall one that differs (#200); the
+mint test there needs no `co-pypi` group here, since `google-cloud-storage`
+brings google-auth, so every `uv run pytest`, CI's included, runs google-auth's
+own loader at the lock's version.
 
 **The cache.** `ci.yml`'s setup-uv sets `prune-cache: true`: the repo is
 public, and an unpruned cache would hold co-core from the private index. The
