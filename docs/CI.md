@@ -219,9 +219,9 @@ on gregoryfoster/skills. ruff excludes the three Python files (`pyproject.toml`,
 `bash skills-vendor/gregoryfoster-skills/skills/deploying-releases/scripts/install.sh --co-pypi`;
 with `--check` it changes nothing and reads `current <installed> <vendored>`.
 It never rewrites a test, and `--check` reads `current` while one lags its
-asset, so after a bump `cmp` each `tests/test_co_pypi*.py` with its
-`assets/co-pypi/` source and delete and reinstall one that differs (#200); the
-mint test there needs no `co-pypi` group here, since `google-cloud-storage`
+asset, so after a bump `cmp` each `tests/test_co_pypi*.py` with its source in
+`deploying-releases/assets/co-pypi/` and delete and reinstall one that differs
+(#200); the mint test needs no `co-pypi` group here, since `google-cloud-storage`
 brings google-auth, so every `uv run pytest`, CI's included, runs google-auth's
 own loader at the lock's version.
 
