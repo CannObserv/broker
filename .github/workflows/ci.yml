@@ -16,8 +16,16 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Never on main: a group
+# keeps one pending run and a newer one cancels it whatever cancel-in-progress
+# says, so a run on main is a group of its own, by event and commit (#196). The
+# template keys on the commit alone; the event is added so a schedule or a
+# dispatch of a commit cannot replace its pending push run, nor it them: a
+# pending run is replaced only by a newer run of the same event on the same
+# commit, the one scripts/deploy.sh reads. Same key in audit.yml;
+# tests/deploy/test_ci_attestation.py renders it per event.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
