@@ -60,10 +60,9 @@ builds and CLI binaries by nothing the editor does. The GC bounds both.
 Provisioner's canonical GC and headroom sensor (CannObserv/provisioner#61),
 adopted through the vendored `maintaining-host-disk` skill (#127). It replaced
 #126's by-hand `scripts/prune_editor_builds.sh`. The skill's `scripts/_pin.sh`
-pins the release. `VERSION` 3 is installed under
-`/usr/local/lib/cannobserv/disk-gc/` (#130). The pin is now 5, which a rebuild
-installs and this node has not taken; neither 4 nor 5 changes a config key.
-This host's half is `/etc/cannobserv/disk-gc/disk-gc.conf`, which no script
+pins the release. `VERSION` 5, the pin's, is installed under
+`/usr/local/lib/cannobserv/disk-gc/` (#194), so this node runs what a rebuild
+installs. This host's half is `/etc/cannobserv/disk-gc/disk-gc.conf`, which no script
 writes; its lines are [below](#the-config). A change to it
 is a host change, and needs the operator's approval. A change to the GC's rules
 is Provisioner's, raised through the operator: an installed copy that no longer
@@ -97,10 +96,9 @@ matches its MANIFEST is refused at the next update.
 **Where it differs from the retired script**, each accepted in #127
 (the skill's `references/editor-builds.md`):
 
-- **Staged newer server builds:** VERSION 3 keeps every one (#130). From
-  VERSION 4 it keeps only the newest, which is all the CLI's agent host runs
-  next.
-- With nothing running, it **keeps the newest build** (VERSION 2 kept none).
+- **Staged newer server builds:** it keeps only the newest, which is all the
+  CLI's agent host runs next.
+- With nothing running, it **keeps the newest build**.
 - It prunes the **VSIX cache** (`vsix-cache`). The editor prunes it too, but
   only on a restart.
 
