@@ -115,6 +115,7 @@ from co_core.pure.adapters.bus.streams import (
     CONTENT_DERIVED,
     CONTENT_FETCH,
     CONTENT_FETCH_POLICY,
+    CONTENT_MEDIA,
     CONTENT_PERSIST,
     CONTENT_PROCESS,
     CONTENT_REPLICATE,
@@ -487,6 +488,25 @@ WATCH_CHECK_GROUP = group_name(INFO_WATCH_CHECK, "watcher")
 # where it is marked *pending* until broker registers it): Replicator's fourth
 # worker pool, created by its consumer (CannObserv/replicator#138).
 CAPTURE_GROUP = group_name(CONTENT_CAPTURE, "replicator")
+# The media command (CannObserv/broker#185; cannobserv#861, co-core 0.54.10,
+# where it is marked *pending* until broker registers it): Replicator's fifth
+# worker pool, created by its consumer (CannObserv/replicator#362) before
+# Archiver issues (CannObserv/archiver#662).
+MEDIA_GROUP = group_name(CONTENT_MEDIA, "replicator")
+
+#: The groups probed with no undelivered threshold, and the issue that owes the
+#: number each would be sized from. An accepted limit, not a default: every
+#: other group carries one, and a test holds this set equal to the groups that
+#: do not, so it cannot widen silently or outlive its threshold.
+#:
+#: `replicator.media` (CannObserv/broker#185): a media command runs for hours,
+#: so neither the shared undelivered age nor the fetch handler's fits, and the
+#: per-command deadline it is sized from is CannObserv/replicator#362's to set.
+#: The same deadline sizes the pending rule it needs: the two-tick rule this row
+#: keeps until then warns on any command in flight across two ticks. Both must
+#: land before Archiver issues its first media command; until then the stream
+#: holds nothing and neither can fire.
+UNDELIVERED_THRESHOLD_OWED: dict[str, str] = {MEDIA_GROUP: "CannObserv/replicator#362"}
 
 
 # --- the one group whose pending rule is an entry age (CannObserv/broker#78) ---
@@ -585,6 +605,8 @@ DLQ_DRAINERS: dict[str, str] = {
     # The capture command (CannObserv/broker#114): the same loop, its fourth
     # stream, dead-letters an undecodable capture here.
     dlq_name(CONTENT_CAPTURE): "replicator",
+    # The media command (CannObserv/broker#185): the loop's fifth stream.
+    dlq_name(CONTENT_MEDIA): "replicator",
     # The headless-Watcher pair (CannObserv/broker#93): co-core permits both a
     # DLQ, and each consumer's driver dead-letters an undecodable frame into it
     # - Archiver's for a watch fact, Watcher's for a malformed WatchCheckCommand.
@@ -1153,6 +1175,21 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
                 warn_undelivered_age_seconds=FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS,
             ),
         ),
+    ),
+    # content.media (CannObserv/broker#185): archiver asks for a media item,
+    # replicator fetches and stores it, and the outcomes ride content.artifacts.
+    # content.capture's posture - one worker pool, in no trim path, no maxlen
+    # by contract - so any decrease in its length is a fault.
+    #
+    # Not dormant, capture's reason: replicator's consumer creates the group
+    # before archiver's first command (CannObserv/replicator#362), so a stream
+    # archiver has written without it is the go-live order inverted.
+    #
+    # No threshold yet: UNDELIVERED_THRESHOLD_OWED.
+    StreamCheck(
+        CONTENT_MEDIA,
+        never_trimmed=True,
+        groups=(GroupCheck(MEDIA_GROUP),),
     ),
 )
 

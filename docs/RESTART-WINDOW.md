@@ -274,10 +274,10 @@ rcli acladmin SELECT 0                           # -> OK
 
 # The data, against the snapshot taken before the window. Lengths alone are not
 # enough - entries-added is the counter that tells a trim from a wipe.
-# Every grouped stream: twelve groups on eleven (docs/STREAMS.md); a test pins it.
+# Every grouped stream: thirteen groups on twelve (docs/STREAMS.md); a test pins it.
 GROUPED="content.fetch content.blobs content.revisions content.artifacts
          content.replicate content.persist content.process content.derived
-         info.watch-events info.watch-check content.capture"
+         info.watch-events info.watch-check content.capture content.media"
 for s in info.changes info.registry info.watch-status content.fetch-policy \
          content.fetch.dlq $GROUPED; do
     printf '%-22s XLEN=%s entries-added=%s\n' "$s" \
@@ -315,15 +315,16 @@ what arrived between. On replicator's groups (the issuers' claims, broker#67;
 unchanged by CannObserv/replicator#133), watcher re-issues a `replicator.fetch`
 skip after ~30 min, archiver's reaper a `replicator.persist` one after 6 h, at most 3
 times. A `replicator.replicate` one is closed after 6 h and **never
-re-issued**: that is an operator act. Read all twelve in the `XINFO GROUPS`
+re-issued**: that is an operator act. Read all thirteen in the `XINFO GROUPS`
 output - `replicator.fetch`, `watcher.blobs`, `archiver.revisions`,
 `provisioner.revisions`, `archiver.artifacts`, `replicator.replicate`,
 `replicator.persist`, `processor.process`, `watcher.derived`,
-`archiver.watch-events`, `watcher.watch-check`, `replicator.capture` - present,
-pending 0, at the tip once an entry arrives (the last three once they ship, #93,
-#114). The exception is
+`archiver.watch-events`, `watcher.watch-check`, `replicator.capture`,
+`replicator.media` - present, pending 0, at the tip once an entry arrives
+(`replicator.media` once it ships, #185). The exceptions are
 `provisioner.revisions`, whose consumer holds entries on purpose: judge it by pending age, not pending
-count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*).
+count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*); and `replicator.media`,
+where a command in flight runs for hours and stays pending throughout (#185).
 
 How each participant came back on 2026-10-13, and how long each can wait:
 [NETWORK-PATHS.md](NETWORK-PATHS.md#through-a-broker-outage).
