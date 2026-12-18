@@ -27,7 +27,9 @@ when its push landed, and a commit can be days older than that. Unauthenticated,
 like the deploy gate: the repo is public, and GitHub allows an address 60
 requests an hour, shared with ``scripts/deploy.sh``. A run costs 1 in sync or
 behind in docs, 2 behind in code, and at most 2 + :data:`WALK_LIMIT` past the
-grace (status CR 15).
+grace (status CR 15). Past the walk limit the clock is a bound: the body says
+"or later", and the variable ``clock`` (:data:`Clock`) says how the clock's push
+was found (#201, upstream drift version 3).
 
 It holds no Redis credential and imports no Redis client: ``ACL LOG`` cannot
 gain an entry from it (D6, B8).
@@ -67,7 +69,8 @@ GITHUB_API = "https://api.github.com/repos/CannObserv/broker"
 RUNS_PATH = "actions/workflows/ci.yml/runs?event=push&branch=main&per_page=100"
 #: At most this many extra compares to find the push that brought code. Past
 #: it, the first push left unchecked starts the clock: the earliest the code
-#: can have come, so an alert sooner, never later (status CR 1).
+#: can have come, so an alert sooner, never later (status CR 1). The body says
+#: so, "or later", and ``clock`` is ``walk_limit`` (#201).
 WALK_LIMIT = 8
 #: No call to GitHub starts past this. Each call is bounded per socket operation
 #: by ``REQUEST_TIMEOUT_SECONDS`` (urllib's timeout is per read, not per request),
@@ -97,6 +100,11 @@ _BUILD = re.compile(r"[0-9a-f]{7,40}")
 #: ``silent`` sends no check-in; ``ok`` sends ``ok``; every other kind an ``alert``.
 Kind = Literal["ok", "lag", "off_main", "unstamped", "test", "silent"]
 Get = Callable[[str], Mapping]
+#: How the clock's push was found (#201): ``measured``, the push known to have
+#: brought code; ``within_grace``, a push inside the grace, never walked to one
+#: that counts, so the verdict is ok either way; ``walk_limit``, the first push
+#: past :data:`WALK_LIMIT`, which brought the code then "or later"; ``""``, no clock.
+Clock = Literal["measured", "within_grace", "walk_limit", ""]
 
 
 @dataclass(frozen=True)
@@ -107,6 +115,8 @@ class Verdict:
     body: str
     live: str
     main: str = "unknown"
+    #: How the clock's push was found, so a template need not parse the body (#201).
+    clock: Clock = ""
 
     @property
     def status(self) -> Literal["ok", "alert"] | None:
@@ -117,7 +127,13 @@ class Verdict:
 
     def variables(self) -> dict[str, str]:
         """Every variable on every check-in: the templates render under StrictUndefined."""
-        return {"kind": self.kind, "live": self.live, "main": self.main, "body": self.body}
+        return {
+            "kind": self.kind,
+            "live": self.live,
+            "main": self.main,
+            "body": self.body,
+            "clock": self.clock,
+        }
 
     def metadata(self) -> dict[str, str] | None:
         """``fault``, the one value co-status compares, on an alert; none on an ok."""
@@ -226,21 +242,29 @@ def tip_ci(runs: Mapping, tip: str) -> str:
     return newest["conclusion"] or "nothing"
 
 
-def lagging(live: str, compare: Mapping, since: Push, *, ci: str, now: datetime) -> Verdict:
+def lagging(
+    live: str, compare: Mapping, since: Push, *, ci: str, now: datetime, clock: Clock = ""
+) -> Verdict:
     """The verdict for live behind in code, the clock started at the push *since*.
 
     Within the grace nothing is walked, so *since* is the oldest push since live,
     which may be docs only: the body names the clock, never "the code since"
-    (status CR 4).
+    (status CR 4). Past the walk limit (*clock* ``walk_limit``), the code came
+    with *since* or later, and the body says so: its age is the most the code
+    can have waited (#201).
     """
     age = now - since.at
+    hour = timedelta(hours=1)
+    bound = clock == "walk_limit"
     body = (
-        f"{_ahead(live, compare)}, the clock started at the push of {_stamp(since.at)} "
-        f"({age / timedelta(hours=1):.1f} h ago; grace {GRACE / timedelta(hours=1):.0f} h)"
+        f"{_ahead(live, compare)}, the clock started at the push of {_stamp(since.at)}"
+        f"{' or later' if bound else ''} ({age / hour:.1f} h ago; grace {GRACE / hour:.0f} h"
+        f"{f'; walk limit {WALK_LIMIT} reached' if bound else ''})"
     )
+    main = _main(compare)
     if age <= GRACE:
-        return Verdict("ok", body, live, _main(compare))
-    return Verdict("lag", f"{body}. main's CI: {ci} - {_remedy(ci)}", live, _main(compare))
+        return Verdict("ok", body, live, main, clock=clock)
+    return Verdict("lag", f"{body}. main's CI: {ci} - {_remedy(ci)}", live, main, clock=clock)
 
 
 def _remedy(ci: str) -> str:
@@ -294,26 +318,32 @@ def _assess(get: Get, live: str, now: datetime) -> Verdict:
         return verdict
     runs = get(RUNS_PATH)
     found = pushes(compare, runs)
+    # One push is main's own, which first_look found to count.
     since = found[0]
+    clock: Clock = "measured" if len(found) == 1 else "within_grace"
     if now - since.at > GRACE:
-        since = _first_counting(get, live, found, now)
-    return lagging(live, compare, since, ci=tip_ci(runs, compare["commits"][-1]["sha"]), now=now)
+        since, clock = _first_counting(get, live, found, now)
+    ci = tip_ci(runs, compare["commits"][-1]["sha"])
+    return lagging(live, compare, since, ci=ci, now=now, clock=clock)
 
 
-def _first_counting(get: Get, live: str, found: list[Push], now: datetime) -> Push:
+def _first_counting(get: Get, live: str, found: list[Push], now: datetime) -> tuple[Push, Clock]:
     """The oldest push whose diff from *live* counts; ``main``'s (the last) is known to.
 
-    Past :data:`WALK_LIMIT`, the first push not asked about: every one before it
-    is known not to count, so the code came with it at the earliest. A push
-    inside the grace ends the walk too: it, or a newer one, brought the code,
-    and the verdict is ok either way (status CR 14).
+    Past :data:`WALK_LIMIT`, the first push not asked about (``walk_limit``):
+    every one before it is known not to count, so the code came with it at the
+    earliest. A push inside the grace ends the walk too (``within_grace``): it,
+    or a newer one, brought the code, and the verdict is ok either way (status
+    CR 14).
     """
     for push in found[:-1][:WALK_LIMIT]:
         if now - push.at <= GRACE:
-            return push
+            return push, "within_grace"
         if diff_counts(get(f"compare/{live}...{push.sha}")):
-            return push
-    return found[min(WALK_LIMIT, len(found) - 1)]
+            return push, "measured"
+    if len(found) - 1 > WALK_LIMIT:
+        return found[WALK_LIMIT], "walk_limit"
+    return found[-1], "measured"
 
 
 def github(api: str | None = None) -> Get:
@@ -427,7 +457,13 @@ def main(argv: list[str] | None = None) -> int:
         verdict = deliberate_alert(live)
     else:
         verdict = assess(live, now=datetime.now(UTC), get=github())
-    fields = {"build": live, "main": verdict.main, "kind": verdict.kind, "body": verdict.body}
+    fields = {
+        "build": live,
+        "main": verdict.main,
+        "kind": verdict.kind,
+        "body": verdict.body,
+        "clock": verdict.clock,
+    }
     if verdict.status is None:
         logger.warning("drift check", extra=fields | {"checkin": None})
         return 1
