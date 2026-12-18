@@ -111,9 +111,9 @@ Per tick it probes:
   (CannObserv/broker#78), `content.revisions`' second group, and the
   headless-Watcher pair's `archiver.watch-events` and `watcher.watch-check`
   (CannObserv/broker#93), `replicator.capture` (CannObserv/broker#114) and
-  `replicator.media` (CannObserv/broker#185), each declared before its ends ship - WARN on non-zero
-  across two consecutive ticks, with the count carried in
-  `StateDirectory=broker-bus-health`. `provisioner.revisions` alone takes an
+  `replicator.media` (CannObserv/broker#185), each declared before its ends
+  ship - WARN on non-zero across two consecutive ticks, with the count carried
+  in `StateDirectory=broker-bus-health`. `provisioner.revisions` alone takes an
   entry age instead (*Pending age* below); `replicator.media` needs one too,
   since a media command stays pending for hours, and it is owed with its
   undelivered threshold (below). Nobody else watches these groups,
@@ -162,8 +162,8 @@ Per tick it probes:
   `replicator.capture` (two fetch handlers at Replicator's ceiling,
   CannObserv/broker#114, #117). `replicator.media` has none yet: an accepted
   limit, `UNDELIVERED_THRESHOLD_OWED`, until CannObserv/replicator#362 sets the
-  per-command deadline it is sized from (CannObserv/broker#185). The check a pending count cannot make, and the
-  one the 2026-09-16 event asked for; see
+  per-command deadline it is sized from (CannObserv/broker#185). The check a
+  pending count cannot make, and the one the 2026-09-16 event asked for; see
   [UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md);
 - every `*.dlq` key via `SCAN` - WARN on any non-zero depth, with the drainer
   named and the entries captured; see [DLQ-DRAINING.md](DLQ-DRAINING.md), whose
