@@ -969,9 +969,12 @@ context measurement are `ok` at any age. Both reach `main` as PRs (#168), and
 their merge commits run CI.
 
 Each run logs one `drift check` record (`journalctl -u broker-drift -n 5 -o cat`)
-with `build`, `main`, `kind`, `body` and `checkin`, and sends `kind`, `live`,
-`main` and `body` on every check-in. Every `alert` carries `metadata.fault`, its
-`kind`, so a change of fault reports at once; an `ok` carries no metadata.
+with `build`, `main`, `kind`, `body`, `clock` and `checkin`, and sends `kind`,
+`live`, `main`, `body` and `clock` on every check-in. `clock` says how the
+clock's push was found: `measured`, `within_grace`, `walk_limit` (a bound, the
+body's "or later"), or empty when nothing waits (#201). Every `alert` carries
+`metadata.fault`, its `kind`, so a change of fault reports at once; an `ok`
+carries no metadata.
 
 | `kind` | Means | Do |
 |---|---|---|
