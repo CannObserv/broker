@@ -62,9 +62,9 @@ adopted through the vendored `maintaining-host-disk` skill (#127). It replaced
 #126's by-hand `scripts/prune_editor_builds.sh`. The skill's `scripts/_pin.sh`
 pins the release. `VERSION` 5, the pin's, is installed under
 `/usr/local/lib/cannobserv/disk-gc/` (#194), so this node runs what a rebuild
-installs. This host's half is `/etc/cannobserv/disk-gc/disk-gc.conf`, which no script
-writes; its lines are [below](#the-config). A change to it
-is a host change, and needs the operator's approval. A change to the GC's rules
+installs. This host's half is `/etc/cannobserv/disk-gc/disk-gc.conf`, which
+no script writes; its lines are [below](#the-config). A change to it is a host
+change, and needs the operator's approval. A change to the GC's rules
 is Provisioner's, raised through the operator: an installed copy that no longer
 matches its MANIFEST is refused at the next update.
 
