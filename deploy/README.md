@@ -1005,7 +1005,10 @@ first time it installs it.
 
 **Budget:** GitHub is asked unauthenticated, as the deploy gate asks it: 60
 requests an hour per address, shared with `scripts/deploy.sh`. A run costs 1 in
-sync or behind in docs, 2 behind in code, and at most 10 past the grace.
+sync or behind in docs, 2 behind in code, and at most 10 past the grace. Past
+that walk limit the clock is a bound, not a measurement: the body says "or later
+... walk limit 8 reached", and the check-in's `clock` variable is `walk_limit`
+(#201).
 
 **No Redis.** The unit holds no Redis credential, loads no `EnvironmentFile=`,
 and the module imports no Redis client, so `ACL LOG` cannot gain an entry from
