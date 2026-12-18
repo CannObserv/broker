@@ -97,7 +97,7 @@ matches its MANIFEST is refused at the next update.
 (the skill's `references/editor-builds.md`):
 
 - **Staged newer server builds:** it keeps only the newest, which is all the
-  CLI's agent host runs next.
+  CLI's agent host runs next (#194).
 - With nothing running, it **keeps the newest build**.
 - It prunes the **VSIX cache** (`vsix-cache`). The editor prunes it too, but
   only on a restart.
