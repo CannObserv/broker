@@ -969,9 +969,12 @@ context measurement are `ok` at any age. Both reach `main` as PRs (#168), and
 their merge commits run CI.
 
 Each run logs one `drift check` record (`journalctl -u broker-drift -n 5 -o cat`)
-with `build`, `main`, `kind`, `body` and `checkin`, and sends `kind`, `live`,
-`main` and `body` on every check-in. Every `alert` carries `metadata.fault`, its
-`kind`, so a change of fault reports at once; an `ok` carries no metadata.
+with `build`, `main`, `kind`, `body`, `clock` and `checkin`, and sends `kind`,
+`live`, `main`, `body` and `clock` on every check-in. `clock` says how the
+clock's push was found: `measured`, `within_grace`, `walk_limit` (a bound, the
+body's "or later"), or empty when nothing waits (#201). Every `alert` carries
+`metadata.fault`, its `kind`, so a change of fault reports at once; an `ok`
+carries no metadata.
 
 | `kind` | Means | Do |
 |---|---|---|
@@ -1005,7 +1008,10 @@ first time it installs it.
 
 **Budget:** GitHub is asked unauthenticated, as the deploy gate asks it: 60
 requests an hour per address, shared with `scripts/deploy.sh`. A run costs 1 in
-sync or behind in docs, 2 behind in code, and at most 10 past the grace.
+sync or behind in docs, 2 behind in code, and at most 10 past the grace. Past
+that walk limit the clock is a bound, not a measurement: the body says "or later
+... walk limit 8 reached", and the check-in's `clock` variable is `walk_limit`
+(#201).
 
 **No Redis.** The unit holds no Redis credential, loads no `EnvironmentFile=`,
 and the module imports no Redis client, so `ACL LOG` cannot gain an entry from
