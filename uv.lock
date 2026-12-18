@@ -47,7 +47,7 @@ lint = [
 
 [package.metadata]
 requires-dist = [
-    { name = "co-core", specifier = ">=0.37.1,<0.38", index = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/simple/" },
+    { name = "co-core", specifier = ">=0.54.10,<0.55", index = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/simple/" },
     { name = "google-cloud-storage", specifier = ">=2,<4" },
     { name = "python-json-logger", specifier = ">=4.0.0,<5" },
     { name = "redis", extras = ["hiredis"], specifier = ">=5" },
@@ -294,15 +294,15 @@ wheels = [
 
 [[package]]
 name = "co-core"
-version = "0.37.1"
+version = "0.54.10"
 source = { registry = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/simple/" }
 dependencies = [
     { name = "dateparser" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/co-core/co_core-0.37.1.tar.gz", hash = "sha256:df068bc7b2226295f8087a65bed7c5f586c605581462e073c1080ce90ad2543b" }
+sdist = { url = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/co-core/co_core-0.54.10.tar.gz", hash = "sha256:b4ddad766bc6d6eac4f6c9bd83d35d80540d622c5a1a3c9502eb4b602705f32a" }
 wheels = [
-    { url = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/co-core/co_core-0.37.1-py3-none-any.whl", hash = "sha256:7a8b4c0c3f8fa00cf7f9c5e7b2b86e89d847118b6024c303c7efe5063db9aae5" },
+    { url = "https://us-west1-python.pkg.dev/co-gcs/co-pypi/co-core/co_core-0.54.10-py3-none-any.whl", hash = "sha256:f6014c12ac6cea9430f5ff64d31ccfc074c0aaf9ee86a71c12bc5ebf7fc884c0" },
 ]
 
 [[package]]

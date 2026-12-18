@@ -34,6 +34,7 @@ from co_core.pure.adapters.bus.streams import (
     CONTENT_DERIVED,
     CONTENT_FETCH,
     CONTENT_FETCH_POLICY,
+    CONTENT_MEDIA,
     CONTENT_PERSIST,
     CONTENT_PROCESS,
     CONTENT_REPLICATE,
@@ -790,9 +791,15 @@ def test_no_root_names_a_stream_the_service_produces(users, user) -> None:
     assert not named, f"{user}'s root names {named}, which it produces"
 
 
-#: The four command streams replicator's consume selector names, spelled here
+#: The five command streams replicator's consume selector names, spelled here
 #: rather than read off the probe so the reads below stay a mirror.
-REPLICATOR_CONSUMES = (CONTENT_FETCH, CONTENT_REPLICATE, CONTENT_PERSIST, CONTENT_CAPTURE)
+REPLICATOR_CONSUMES = (
+    CONTENT_FETCH,
+    CONTENT_REPLICATE,
+    CONTENT_PERSIST,
+    CONTENT_CAPTURE,
+    CONTENT_MEDIA,
+)
 
 #: The reads each owner named at its call sites, per command and key
 #: (CannObserv/broker#43): CannObserv/archiver#321 at 9490b19,
@@ -842,6 +849,8 @@ ANSWERED_READS: dict[str, dict[str, frozenset[str]]] = {
     # rather than answered: CannObserv/replicator#138 has no call site yet, and
     # its loop is the same spec-driven one, so the stream takes the consume
     # selector's three reads and its queue the drainer's audit pair.
+    # content.media's the same way (CannObserv/broker#185), for
+    # CannObserv/replicator#362.
     "replicator": {
         "+xread": frozenset({CONTENT_FETCH_POLICY}),
         "+xpending": frozenset(REPLICATOR_CONSUMES),
@@ -1396,6 +1405,65 @@ def test_the_capture_stanzas_name_their_contract_and_requests() -> None:
     for user, needles in (
         ("replicator", ("CannObserv/broker#114", "CannObserv/replicator#138")),
         ("archiver", ("CannObserv/broker#114", "CannObserv/archiver#380")),
+    ):
+        prose = stanza(user)
+        for needle in needles:
+            assert needle in prose, f"{user}'s stanza does not name {needle}"
+
+
+# --- the media command (CannObserv/broker#185) ---
+#
+# `content.media` (archiver -> replicator, one worker pool), the contract of
+# cannobserv#861, co-core 0.54.10: content.capture's posture. Read off the
+# contract and replicator's spec-driven loop, not captured: neither
+# CannObserv/replicator#362's consumer nor CannObserv/archiver#662's issuer has
+# run. The group, the ceiling's XPENDING and the dedupe namespace are asserted
+# over REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in. The
+# outcomes, `media_stored` and `media_failed`, ride content.artifacts on grants
+# both already hold.
+
+
+def test_archiver_issues_content_media_and_can_neither_read_nor_cap_it(users) -> None:
+    """Capture's issuer shape: `+xadd` in a selector and nothing else - no
+    group command, so archiver cannot take delivery in `replicator.media`
+    (broker#43's hole), no trim, so the stream is Never XTRIMmed from its first
+    day, and no key on the queue, which is the consumer's to write and drain."""
+    rules = users["archiver"]
+    assert admits(selector_patterns(rules, "+xadd"), CONTENT_MEDIA)
+    assert not admits(root_key_patterns(rules), CONTENT_MEDIA)
+    for command in GROUP_CONSUMER_COMMANDS:
+        assert not reaches(rules, command, CONTENT_MEDIA), (
+            f"archiver can {command} the media commands it issues (broker#43)"
+        )
+    assert not admits(selector_patterns(rules, "+xtrim"), CONTENT_MEDIA)
+    assert not admits(key_patterns(rules), dlq_name(CONTENT_MEDIA))
+
+
+def test_replicator_serves_content_media_and_cannot_cap_its_queue(users) -> None:
+    """Replicator's half, capture's again: the group read, the outcome facts
+    on `content.artifacts` it already publishes, and the queue written and
+    emptied by `XDEL`, never `XTRIM` (CannObserv/broker#59). The command
+    stream is in no write selector, so replicator can neither forge a media
+    command nor cap one."""
+    rules = users["replicator"]
+    queue = dlq_name(CONTENT_MEDIA)
+    assert reaches(rules, "+xreadgroup", CONTENT_MEDIA)
+    assert admits(selector_patterns(rules, "+xadd"), CONTENT_ARTIFACTS), "the outcome facts"
+    assert admits(selector_patterns(rules, "+xadd"), queue)
+    assert admits(selector_patterns(rules, "+xdel"), queue)
+    assert not admits(selector_patterns(rules, "+xtrim"), queue)
+    for command in ("+xadd", "+xtrim", "+xdel"):
+        assert not admits(selector_patterns(rules, command), CONTENT_MEDIA), (
+            f"replicator holds {command} on the command stream it consumes"
+        )
+
+
+def test_the_media_stanzas_name_their_contract_and_requests() -> None:
+    """Read off the contract, not the wire: each stanza says which, so the next
+    reader can tell these grants from the captured ones."""
+    for user, needles in (
+        ("replicator", ("CannObserv/broker#185", "CannObserv/replicator#362")),
+        ("archiver", ("CannObserv/broker#185", "CannObserv/archiver#662")),
     ):
         prose = stanza(user)
         for needle in needles:
@@ -2703,6 +2771,42 @@ def test_replicator_drains_content_capture_dlq_without_trimming_it(tracked_acl_b
         lambda: client.xtrim(queue, maxlen=0),
         lambda: client.xadd(CONTENT_CAPTURE, {"k": "forged"}),
         lambda: client.xtrim(CONTENT_CAPTURE, maxlen=0),
+    ):
+        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+            refused()
+
+
+def test_archiver_issues_content_media_and_is_refused_the_rest(tracked_acl_broker) -> None:
+    """Archiver's media grant on redis's own matcher (CannObserv/broker#185):
+    it can issue a media command, and cannot cap the stream, read it,
+    acknowledge a command in replicator's group, or write replicator's queue."""
+    client = tracked_acl_broker("archiver")
+    assert client.xadd(CONTENT_MEDIA, {"k": "v"}), "archiver cannot issue a media command"
+    group = group_name(CONTENT_MEDIA, "replicator")
+    for refused in (
+        lambda: client.xtrim(CONTENT_MEDIA, maxlen=0),
+        lambda: client.xrange(CONTENT_MEDIA),
+        lambda: client.xreadgroup(group, "worker", {CONTENT_MEDIA: ">"}),
+        lambda: client.xack(CONTENT_MEDIA, group, "0-1"),
+        lambda: client.xadd(dlq_name(CONTENT_MEDIA), {"k": "v"}),
+    ):
+        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+            refused()
+
+
+def test_replicator_drains_content_media_dlq_without_trimming_it(tracked_acl_broker) -> None:
+    """The queue written, audited and emptied per entry, never capped; the
+    command stream neither forged nor capped."""
+    client = tracked_acl_broker("replicator")
+    queue = dlq_name(CONTENT_MEDIA)
+    parked = client.xadd(queue, {"k": "poison"})
+    assert client.xlen(queue) >= 1
+    assert client.xrange(queue, min=parked, max=parked)
+    assert client.xdel(queue, parked) == 1, "replicator can fill its queue and not empty it"
+    for refused in (
+        lambda: client.xtrim(queue, maxlen=0),
+        lambda: client.xadd(CONTENT_MEDIA, {"k": "forged"}),
+        lambda: client.xtrim(CONTENT_MEDIA, maxlen=0),
     ):
         with pytest.raises(redis_pkg.exceptions.NoPermissionError):
             refused()

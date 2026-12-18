@@ -36,6 +36,7 @@ from co_core.pure.adapters.bus.streams import (
     CONTENT_DERIVED,
     CONTENT_FETCH,
     CONTENT_FETCH_POLICY,
+    CONTENT_MEDIA,
     CONTENT_PERSIST,
     CONTENT_PROCESS,
     CONTENT_REPLICATE,
@@ -595,14 +596,19 @@ def test_every_probed_group_carries_an_undelivered_threshold() -> None:
     Asserted over the declared tuple rather than per row, so an eighth group
     arrives with the threshold or fails here - which is the half of broker#20
     that outlives the seven groups declared today.
+
+    The one exception is named, with the issue that owes its source:
+    `UNDELIVERED_THRESHOLD_OWED` (CannObserv/broker#185). Equality, not a
+    subset, so the exemption cannot widen silently, and an entry left behind
+    once its threshold lands fails here too.
     """
-    missing = [
-        f"{c.topic}/{g.name}"
-        for c in STREAM_CHECKS
-        for g in c.groups
-        if g.warn_undelivered_age_seconds is None
-    ]
-    assert not missing, f"groups with no undelivered threshold: {missing}"
+    missing = {
+        g.name for c in STREAM_CHECKS for g in c.groups if g.warn_undelivered_age_seconds is None
+    }
+    assert missing == set(bus_health.UNDELIVERED_THRESHOLD_OWED), (
+        f"groups with no undelivered threshold: {sorted(missing)}; "
+        f"owed: {sorted(bus_health.UNDELIVERED_THRESHOLD_OWED)}"
+    )
 
 
 def test_content_blobs_carries_no_retention_opinion() -> None:
@@ -629,8 +635,9 @@ def test_inventory_covers_every_consumer_group_on_the_node() -> None:
     eight with `replicator.persist` (CannObserv/broker#64), nine with
     `provisioner.revisions` (CannObserv/broker#78), eleven with the
     headless-Watcher pair, `archiver.watch-events` and `watcher.watch-check`
-    (CannObserv/broker#93), and twelve with `replicator.capture`
-    (CannObserv/broker#114).
+    (CannObserv/broker#93), twelve with `replicator.capture`
+    (CannObserv/broker#114), and thirteen with `replicator.media`
+    (CannObserv/broker#185).
 
     The exclusion was inherited from a probe that ran on Archiver's own host,
     where a downstream service's group lag was plausibly its own alerting
@@ -663,6 +670,7 @@ def test_inventory_covers_every_consumer_group_on_the_node() -> None:
         "archiver.watch-events",
         "watcher.watch-check",
         "replicator.capture",
+        "replicator.media",
     }
 
 
@@ -878,7 +886,9 @@ def test_both_fetch_handler_groups_clear_two_handlers_at_replicators_ceiling() -
     off_shared = {
         n: t
         for n, t in thresholds.items()
-        if n not in _ON_THE_FETCH_HANDLER and t != bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
+        if n not in _ON_THE_FETCH_HANDLER
+        and n not in bus_health.UNDELIVERED_THRESHOLD_OWED
+        and t != bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
     }
     assert off_shared == {}
 
@@ -942,6 +952,62 @@ async def test_a_capture_issued_before_replicators_group_is_group_missing(fake_r
     (finding,) = [f for f in findings if f.check == "group-missing"]
     assert finding.subject == CONTENT_CAPTURE
     assert "'replicator.capture' does not exist" in finding.message
+
+
+# --- the media command (CannObserv/broker#185) ---
+
+
+def test_content_media_is_a_never_trimmed_command_stream_with_one_pool() -> None:
+    """Archiver's media command (cannobserv#861, CannObserv/archiver#662),
+    Replicator's fifth worker pool, `replicator.media` (CannObserv/replicator#362):
+    `content.capture`'s posture - never trimmed, so any decrease in its length is
+    a fault, and no cap for a length threshold to mirror.
+
+    **Not dormant**, capture's reason: Replicator creates the group before
+    Archiver's first command, so a stream Archiver has written without it is
+    the go-live order inverted.
+
+    **No threshold yet.** Media runs for hours per command, so neither the
+    shared undelivered age nor the fetch handler's fits, and the deadline both
+    would be sized from is CannObserv/replicator#362's to set. The row carries
+    neither threshold until it does: the accepted limit, named in
+    `UNDELIVERED_THRESHOLD_OWED`.
+    """
+    check = _check_for(CONTENT_MEDIA)
+    assert _only_group(check) == GroupCheck("replicator.media")
+    assert bus_health.MEDIA_GROUP == group_name(CONTENT_MEDIA, "replicator")
+    assert check.never_trimmed is True
+    assert check.warn_length is None
+    assert check.warn_last_entry_age_seconds is None
+    assert bus_health.DLQ_DRAINERS[dlq_name(CONTENT_MEDIA)] == "replicator"
+
+
+def test_the_owed_threshold_names_the_issue_that_owes_its_source() -> None:
+    """The exemption is one group, and it says who sets the number."""
+    assert bus_health.UNDELIVERED_THRESHOLD_OWED == {
+        "replicator.media": "CannObserv/replicator#362",
+    }
+
+
+async def test_content_media_is_silent_before_archiver_issues(fake_redis) -> None:
+    """The stream does not exist at registration (CannObserv/broker#185), and
+    a stream nothing has written is dormant: the row may not warn until
+    Archiver issues its first media command."""
+    findings, _ = await collect_broker_findings(fake_redis, previous_state={})
+    assert not [f for f in findings if f.subject.startswith(CONTENT_MEDIA)]
+
+
+async def test_a_media_command_issued_before_replicators_group_is_group_missing(
+    fake_redis,
+) -> None:
+    """The inverted go-live order: Archiver's first `ContentMediaCommand`
+    lands where no `replicator.media` exists, and a consumer that then creates
+    at `$` skips it."""
+    await fake_redis.xadd(CONTENT_MEDIA, {"k": "v"})
+    findings, _ = await collect_broker_findings(fake_redis, previous_state={})
+    (finding,) = [f for f in findings if f.check == "group-missing"]
+    assert finding.subject == CONTENT_MEDIA
+    assert "'replicator.media' does not exist" in finding.message
 
 
 # --- content.revisions' second group: provisioner (CannObserv/broker#78) ---
