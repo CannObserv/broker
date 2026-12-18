@@ -94,7 +94,7 @@ Per tick it probes:
   `max(500, 10 x the set republished)` + 10% - the 550 while the sets are small,
   which is the state the node is in today, and the floor past ~50 entries per
   set. See [LWW-CAP.md](LWW-CAP.md) and *Mirrored constants*
-  below. **The nine `content.*` streams and the headless-Watcher pair get no
+  below. **The ten `content.*` streams and the headless-Watcher pair get no
   length threshold**: nothing trims
   them, so there is no cap to mirror and a breach could only mean traffic grew.
   `maxmemory` is their only bound and the memory check above is the finding for
@@ -103,18 +103,20 @@ Per tick it probes:
 - last-entry age for the groupless streams (15 min for the two `*/5` LWW
   streams; 2h for `info.registry`'s hourly snapshot, skipped while the stream
   is empty - the corpus-size guard);
-- the `pending` count of **all twelve** consumer groups on the node -
+- the `pending` count of **all thirteen** consumer groups on the node -
   `archiver.revisions`, `archiver.artifacts`, `watcher.blobs`,
   `replicator.fetch`, `replicator.replicate`, the processing pair's
   `processor.process` and `watcher.derived` (CannObserv/broker#62, #75),
   `replicator.persist` (CannObserv/broker#64), `provisioner.revisions`
   (CannObserv/broker#78), `content.revisions`' second group, and the
   headless-Watcher pair's `archiver.watch-events` and `watcher.watch-check`
-  (CannObserv/broker#93), and `replicator.capture` (CannObserv/broker#114), each
-  declared before its ends ship - WARN on non-zero
+  (CannObserv/broker#93), `replicator.capture` (CannObserv/broker#114) and
+  `replicator.media` (CannObserv/broker#185), each declared before its ends ship - WARN on non-zero
   across two consecutive ticks, with the count carried in
   `StateDirectory=broker-bus-health`. `provisioner.revisions` alone takes an
-  entry age instead (*Pending age* below). Nobody else watches these groups,
+  entry age instead (*Pending age* below); `replicator.media` needs one too,
+  since a media command stays pending for hours, and it is owed with its
+  undelivered threshold (below). Nobody else watches these groups,
   and this is the one place that can;
 - **a consumer group that does not exist** on one of those ten streams
   (`group-missing`) - absent from the stream's `XINFO GROUPS` reply, so its lag
@@ -156,9 +158,11 @@ Per tick it probes:
   this finding while it has never existed; once seen, its pending count rides
   the state file and its absence is this finding every tick;
 - **the age of the oldest entry a group has not been DELIVERED** - WARN over 5
-  minutes on ten of the twelve groups, and over 320 s on `replicator.fetch` and
+  minutes on ten of the thirteen groups, and over 320 s on `replicator.fetch` and
   `replicator.capture` (two fetch handlers at Replicator's ceiling,
-  CannObserv/broker#114, #117). The check a pending count cannot make, and the
+  CannObserv/broker#114, #117). `replicator.media` has none yet: an accepted
+  limit, `UNDELIVERED_THRESHOLD_OWED`, until CannObserv/replicator#362 sets the
+  per-command deadline it is sized from (CannObserv/broker#185). The check a pending count cannot make, and the
   one the 2026-09-16 event asked for; see
   [UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md);
 - every `*.dlq` key via `SCAN` - WARN on any non-zero depth, with the drainer

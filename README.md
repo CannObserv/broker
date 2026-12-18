@@ -137,6 +137,16 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   110k (#60), the processing pair (#62), `content.persist` (#64) and
   `content.capture` (#114) with no cap by contract. Grants live
   2026-10-20T15:06:05Z.
+- CannObserv/broker#185 - `content.media` (archiver -> replicator,
+  cannobserv#861, co-core `>=0.54.10,<0.55`), registered before either end
+  ships: capture's posture - archiver's `+xadd` in a selector only,
+  replicator's fifth worker pool `replicator.media` (not dormant:
+  replicator#362's consumer runs before archiver#662 issues), never trimmed,
+  no cap by contract, outcomes (`media_stored`, `media_failed`) on
+  `content.artifacts` under grants both already held. No undelivered threshold
+  yet, an accepted limit (`UNDELIVERED_THRESHOLD_OWED`): a media command runs
+  for hours, and replicator#362 owes the deadline it and the group's pending
+  rule are sized from.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home

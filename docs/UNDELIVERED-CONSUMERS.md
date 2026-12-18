@@ -82,7 +82,7 @@ So the check compares positions and dates one entry:
 4. behind, and `XRANGE <stream> (<last-delivered-id> + COUNT 1` gives the oldest
    entry it has not been offered. The timestamp in that id is its age.
 
-**The threshold is 5 minutes on ten of the twelve groups, and it is not a
+**The threshold is 5 minutes on ten of the thirteen groups, and it is not a
 mirrored constant.** Every other threshold in this probe copies a retention cap
 owned in another repo; this one is owned here, because it describes the
 consumer's read loop as this node can observe it. All six live groups are blocking `XREADGROUP`
@@ -125,9 +125,22 @@ two of those - the handler in flight, then one reclaim (replicator's
 the same handler, took five minutes until CannObserv/broker#117 gave it the
 same 320 s; the rule moves neither replicate nor persist, whose handlers are
 measured above.
+**`replicator.media` (CannObserv/broker#185) has no threshold yet, an accepted
+limit.** A media command runs for hours, so neither five minutes nor the fetch
+handler's 320 s fits: either would fire on every command queued behind a
+running one. Its threshold is two media handlers, `PollCadence`'s bound again,
+and the handler's ceiling is the per-command deadline
+CannObserv/replicator#362 sets. The same deadline sizes the entry-age pending
+rule the group needs instead of the two-tick one, which warns on any command
+still running across two ticks. Both land before CannObserv/archiver#662
+issues the first command; until then the stream holds nothing and neither can
+fire. Their movers, once mirrored: the deadline, the media worker count, the
+media claim idle, and Archiver's in-flight throttle.
 `test_every_probed_group_carries_an_undelivered_threshold` fails if a
-thirteenth group arrives without one, and `StreamCheck` refuses the other direction - a
-threshold on a row with no group - at import.
+fourteenth group arrives without one, and holds the groups without one equal to
+`UNDELIVERED_THRESHOLD_OWED`, so the exception cannot widen or outlive its
+threshold. `StreamCheck` refuses the other direction - a threshold on a row
+with no group - at import.
 
 **What no duration sizes: a consumer alive and not reading**, since a reader
 inside a handler is not reading - one stalled-provider attempt, or recovery
