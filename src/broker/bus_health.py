@@ -2127,9 +2127,9 @@ def evaluate_pending_age(
         )
     else:
         why = (
-            "Past the longest a healthy loop holds one: a run, a reclaim and a rerun, so "
-            "its worker keeps failing on it before it can dead-letter it, or is gone "
-            "with it held; the reason is in that consumer's journal."
+            "Older than a healthy loop's longest hold (a wait, a run, a reclaim and a "
+            "rerun): its worker keeps failing on it short of dead-lettering it, or is "
+            "gone with it held; the reason is in that consumer's journal."
         )
     return [
         Finding(
