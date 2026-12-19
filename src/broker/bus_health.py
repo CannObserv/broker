@@ -595,8 +595,8 @@ handler durations".
 **Movers, which no commit records:** ``ARCHIVER_MEDIA_MAX_IN_FLIGHT``,
 default 2, slice B's (named on archiver#662, 2026-12-19T07:01:09Z), set in
 Archiver's ``deploy/archiver.service`` only, so a move is a commit and a deploy
-(archiver#662, issuecomment-7863275630). ``/etc/archiver/.env`` overrides the
-unit if it sets the name; the operator is asked to confirm it does not.
+(archiver#662, issuecomment-7863275630). ``/etc/archiver/.env`` would override
+the unit; it sets neither knob (read 2026-12-19T07:45:44Z, issuecomment-7863346839).
 Raised, both thresholds below go stale-low and warn early. Counted for
 ``content.media`` alone: the throttle is per stream (the cli ruling,
 CannObserv/archiver#662, issuecomment-7862538710), and ``content.process`` has
