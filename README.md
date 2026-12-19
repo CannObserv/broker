@@ -146,7 +146,7 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   `content.artifacts` under grants both already held. No undelivered threshold
   yet, an accepted limit (`UNDELIVERED_THRESHOLD_OWED`): a media command runs
   for hours, and replicator#362 owes the deadline it and the group's pending
-  rule are sized from.
+  rule are sized from. Grants live 2026-12-19T01:52:54Z.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home
