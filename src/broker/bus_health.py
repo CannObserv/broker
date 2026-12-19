@@ -500,7 +500,7 @@ CAPTURE_GROUP = group_name(CONTENT_CAPTURE, "replicator")
 MEDIA_GROUP = group_name(CONTENT_MEDIA, "replicator")
 
 
-# --- provisioner's entry-age pending rule (CannObserv/broker#78); media's is below ---
+# --- provisioner's entry-age pending rule (broker#78); media's and process's below ---
 #
 # provisioner keeps no dead-letter queue by its owner's choice: an entry it
 # cannot process stays pending, unacknowledged, and the alarm for it is this
@@ -947,7 +947,8 @@ class GroupCheck:
     # group's oldest pending entry may be. For a consumer that holds entries
     # pending in normal operation, where two ticks of pending is no fault:
     # provisioner on purpose (CannObserv/broker#78), Replicator's media loop for
-    # a command's hours (CannObserv/broker#185). Idle time cannot be the
+    # a command's hours, Processor through Archiver's backfill
+    # (CannObserv/broker#185). Idle time cannot be the
     # measure: every reclaim resets it, so it never grows on a stuck entry.
     warn_pending_entry_age_seconds: float | None = None
     # The consumer acknowledges nothing it cannot process, and writes no
@@ -2239,11 +2240,13 @@ def evaluate_pending_age(
     """The stuck-entry alarm for a consumer that holds entries pending in
     normal operation.
 
-    Two do. provisioner (CannObserv/broker#78) never acknowledges an entry it
+    Three do. provisioner (CannObserv/broker#78) never acknowledges an entry it
     cannot process, asked for this alarm in place of a DLQ, and holds one whose
     text is not written yet on purpose. Replicator's media loop
     (CannObserv/broker#185) holds a command pending for its hours of work, and
-    a crashed one until its reclaim. Either way pending above zero is normal,
+    a crashed one until its reclaim. Processor (the same issue's PR B) holds
+    Archiver's two requests in flight, and a struck one until a walk reruns it.
+    Either way pending above zero is normal,
     and the two-tick rule would fire on it. What separates the two is how long
     ago the entry was published, which its id records: past the longest
     legitimate hold, it is stuck. The finding's reason follows the group's
