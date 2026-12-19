@@ -646,8 +646,9 @@ def test_inventory_covers_every_consumer_group_on_the_node() -> None:
     `provisioner.revisions` (CannObserv/broker#78), eleven with the
     headless-Watcher pair, `archiver.watch-events` and `watcher.watch-check`
     (CannObserv/broker#93), twelve with `replicator.capture`
-    (CannObserv/broker#114), and thirteen with `replicator.media`
-    (CannObserv/broker#185).
+    (CannObserv/broker#114), thirteen with `replicator.media`
+    (CannObserv/broker#185), and fourteen with `archiver.derived` (the same
+    issue's PR B, CannObserv/archiver#662 slice C).
 
     The exclusion was inherited from a probe that ran on Archiver's own host,
     where a downstream service's group lag was plausibly its own alerting
@@ -681,6 +682,7 @@ def test_inventory_covers_every_consumer_group_on_the_node() -> None:
         "watcher.watch-check",
         "replicator.capture",
         "replicator.media",
+        "archiver.derived",
     }
 
 
@@ -702,24 +704,153 @@ def test_the_processing_pair_carries_its_groups_and_no_retention_opinion() -> No
     not claim nothing shortens it.
     """
     process = _check_for(CONTENT_PROCESS)
-    assert _only_group(process).name == "processor.process"
+    assert _only_group(process) == GroupCheck(
+        "processor.process",
+        warn_undelivered_age_seconds=bus_health.PROCESS_WARN_UNDELIVERED_AGE_SECONDS,
+        warn_pending_entry_age_seconds=bus_health.PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS,
+    )
     assert process.never_trimmed is True
     assert process.warn_length is None
     assert process.warn_last_entry_age_seconds is None
-    assert (
-        _only_group(process).warn_undelivered_age_seconds
-        == bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
-    )
 
     derived = _check_for(CONTENT_DERIVED)
-    assert _only_group(derived).name == "watcher.derived"
+    assert derived.groups == (
+        GroupCheck(
+            "watcher.derived",
+            warn_undelivered_age_seconds=bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS,
+        ),
+        GroupCheck(
+            "archiver.derived",
+            warn_undelivered_age_seconds=bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS,
+            dormant_until_seen=True,
+        ),
+    )
+    assert bus_health.ARCHIVER_DERIVED_GROUP == group_name(CONTENT_DERIVED, "archiver")
     assert derived.never_trimmed is False
     assert derived.warn_length is None
     assert derived.warn_last_entry_age_seconds is None
+
+
+def test_archiver_derived_keeps_the_shared_rules() -> None:
+    """Archiver's handler is a row write, and it acks every fact - unknown
+    command ids dropped, unapplicable ones recorded `failed`, undecodable frames
+    logged and acked (CannObserv/broker#185, Archiver's answer (a)) - so the
+    shared five minutes and the two-tick rule fit, and it writes no queue:
+    `content.derived.dlq` stays Watcher's. Dormant until slice C's deploy
+    creates it."""
+    derived = _check_for(CONTENT_DERIVED)
+    archiver = next(g for g in derived.groups if g.name == "archiver.derived")
+    assert archiver.warn_pending_entry_age_seconds is None
+    assert bus_health.DLQ_DRAINERS[dlq_name(CONTENT_DERIVED)] == "watcher"
+
+
+def test_the_process_thresholds_at_today_s_values() -> None:
+    """The arithmetic, at the mirrored values (CannObserv/broker#185 PR B).
+
+    One run at its ceiling, `H`, is the longest transform timeout (align,
+    240 s) plus Processor's post-transform allowance for the store write and
+    publish (60 s): 300 s. An extraction, `E`, is 120 + 60 = 180 s.
+
+    Undelivered: Processor's own bound shape (`settings.py`, "Archiver's N
+    outstanding commands x max_attempts x the longest, plus one extraction")
+    with every run at its ceiling: 2 x 3 x 300 + 180 = 1,980 s.
+
+    Pending-entry age, from publish: that wait, then up to two reruns - each the
+    claim idle (from delivery, covering the run before it), one walk interval,
+    the same wait for the walk to reach it - then the last run:
+    1,980 + 2 x (600 + 60 + 1,980) + 300 = 7,560 s.
+    """
+    assert bus_health.PROCESSOR_EXTRACTION_TIMEOUT_SECONDS == 120.0
+    assert bus_health.PROCESSOR_AUDIO_FEATURES_TIMEOUT_SECONDS == 120.0
+    assert bus_health.PROCESSOR_ALIGN_TIMEOUT_SECONDS == 240.0
+    assert bus_health.PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS == 60.0
+    assert bus_health.PROCESSOR_MAX_ATTEMPTS == 3
+    assert bus_health.PROCESSOR_RECLAIM_MIN_IDLE_SECONDS == 600.0
+    assert bus_health.PROCESSOR_RECLAIM_INTERVAL_SECONDS == 60.0
+    assert bus_health.ARCHIVER_PROCESS_IN_FLIGHT == 2
+    assert bus_health.PROCESS_HANDLER_CEILING_SECONDS == 300.0
+    assert bus_health.PROCESS_WARN_UNDELIVERED_AGE_SECONDS == 1_980.0
+    assert bus_health.PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS == 7_560.0
+    for name in (
+        "PROCESSOR_EXTRACTION_TIMEOUT_SECONDS",
+        "PROCESSOR_AUDIO_FEATURES_TIMEOUT_SECONDS",
+        "PROCESSOR_ALIGN_TIMEOUT_SECONDS",
+        "PROCESSOR_MAX_ATTEMPTS",
+        "PROCESSOR_RECLAIM_MIN_IDLE_SECONDS",
+        "PROCESSOR_RECLAIM_INTERVAL_SECONDS",
+        "ARCHIVER_PROCESS_IN_FLIGHT",
+    ):
+        assert "**Movers, which no commit records:**" in _constant_docstring(name), name
+    assert "settings.py" in _constant_docstring("PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS")
+
+
+def test_the_process_thresholds_move_with_their_mirrors() -> None:
+    """Derived, never spelled: each mover moves both, and the row passes both by name."""
     assert (
-        _only_group(derived).warn_undelivered_age_seconds
-        == bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
+        _evaluated(
+            "PROCESS_HANDLER_CEILING_SECONDS",
+            {
+                "PROCESSOR_EXTRACTION_TIMEOUT_SECONDS": 10.0,
+                "PROCESSOR_AUDIO_FEATURES_TIMEOUT_SECONDS": 50.0,
+                "PROCESSOR_ALIGN_TIMEOUT_SECONDS": 20.0,
+                "PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS": 1.0,
+                "max": max,
+            },
+        )
+        == 51.0
     )
+    assert (
+        _evaluated(
+            "PROCESS_WARN_UNDELIVERED_AGE_SECONDS",
+            {
+                "ARCHIVER_PROCESS_IN_FLIGHT": 3,
+                "PROCESSOR_MAX_ATTEMPTS": 2,
+                "PROCESS_HANDLER_CEILING_SECONDS": 100.0,
+                "PROCESSOR_EXTRACTION_TIMEOUT_SECONDS": 10.0,
+                "PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS": 1.0,
+            },
+        )
+        == 611.0
+    )
+    assert (
+        _evaluated(
+            "PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS",
+            {
+                "PROCESS_WARN_UNDELIVERED_AGE_SECONDS": 1000.0,
+                "PROCESSOR_MAX_ATTEMPTS": 4,
+                "PROCESSOR_RECLAIM_MIN_IDLE_SECONDS": 100.0,
+                "PROCESSOR_RECLAIM_INTERVAL_SECONDS": 10.0,
+                "PROCESS_HANDLER_CEILING_SECONDS": 50.0,
+            },
+        )
+        == 1000.0 + 3 * (100.0 + 10.0 + 1000.0) + 50.0
+    )
+    tree = ast.parse(Path(bus_health.__file__).read_text())
+    passed = {
+        kw.arg: ast.unparse(kw.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) == "GroupCheck"
+        and node.args
+        and getattr(node.args[0], "id", None) == "PROCESS_GROUP"
+        for kw in node.keywords
+    }
+    assert passed == {
+        "warn_undelivered_age_seconds": "PROCESS_WARN_UNDELIVERED_AGE_SECONDS",
+        "warn_pending_entry_age_seconds": "PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS",
+    }
+
+
+def test_each_archiver_throttle_mirror_names_its_own_stream() -> None:
+    """Per stream since the cli ruling (CannObserv/archiver#662,
+    issuecomment-7862538710): neither docstring calls the knob shared."""
+    for name, stream in (
+        ("ARCHIVER_MEDIA_IN_FLIGHT", "content.media"),
+        ("ARCHIVER_PROCESS_IN_FLIGHT", "content.process"),
+    ):
+        doc = _constant_docstring(name)
+        assert stream in doc, name
+        assert "shared" not in doc, name
 
 
 def test_the_processing_pairs_queues_are_owed_to_their_consumers() -> None:
@@ -897,7 +1028,7 @@ def test_both_fetch_handler_groups_clear_two_handlers_at_replicators_ceiling() -
         n: t
         for n, t in thresholds.items()
         if n not in _ON_THE_FETCH_HANDLER
-        and n != "replicator.media"
+        and n not in ("replicator.media", "processor.process")
         and t != bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
     }
     assert off_shared == {}
@@ -1158,13 +1289,15 @@ def test_content_revisions_carries_one_group_per_consuming_service() -> None:
     )
 
 
-def test_provisioner_and_media_alone_trade_the_two_tick_rule_for_an_entry_age() -> None:
+def test_three_groups_trade_the_two_tick_rule_for_an_entry_age() -> None:
     """An entry-age rule is a consumer's declaration that it holds entries
     pending in normal operation: provisioner on purpose, Replicator's media
-    loop for a command's hours (CannObserv/broker#185). Every other group's
-    pending is in-flight delivery or a wedge."""
+    loop for a command's hours, and Processor through Archiver's backfill, two
+    commands in flight on one serial worker, a strike pending until its reclaim
+    (CannObserv/broker#185). Every other group's pending is in-flight delivery
+    or a wedge."""
     aged = [g.name for c in STREAM_CHECKS for g in c.groups if g.warn_pending_entry_age_seconds]
-    assert aged == ["provisioner.revisions", "replicator.media"]
+    assert aged == ["provisioner.revisions", "processor.process", "replicator.media"]
 
 
 def test_the_provisioner_threshold_is_its_mirrored_terms_summed() -> None:

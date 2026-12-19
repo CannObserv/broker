@@ -469,6 +469,11 @@ REPLICATE_GROUP = group_name(CONTENT_REPLICATE, "replicator")
 # either stream ever carries.
 PROCESS_GROUP = group_name(CONTENT_PROCESS, "processor")
 DERIVED_GROUP = group_name(CONTENT_DERIVED, "watcher")
+# The facts' second consumer (CannObserv/broker#185 PR B): Archiver's slice C
+# (CannObserv/archiver#662) reads Processor's outcomes for the processing
+# requests it issues. Created by its consumer at slice C's deploy, from `$`
+# [pending Archiver's confirmation on archiver#662], so dormant until seen.
+ARCHIVER_DERIVED_GROUP = group_name(CONTENT_DERIVED, "archiver")
 # The persist command (CannObserv/broker#64, the cannobserv#493 contract):
 # Replicator's third worker pool, declared ahead of the loop it names
 # (CannObserv/replicator#114), and carrying commands since archiver switched
@@ -588,8 +593,10 @@ handler durations".
 
 **Movers, which no commit records:** Archiver's throttle knob, in
 ``/etc/archiver/.env`` once slice B ships it; its name is not chosen yet.
-Raised, both thresholds below go stale-low and warn early; it is shared with
-``content.process``, where Processor pins it at 2."""
+Raised, both thresholds below go stale-low and warn early. Counted for
+``content.media`` alone: the throttle is per stream (the cli ruling,
+CannObserv/archiver#662, issuecomment-7862538710), and ``content.process`` has
+its own, ``ARCHIVER_PROCESS_IN_FLIGHT``."""
 
 MEDIA_UNDELIVERED_MARGIN_SECONDS = 3_600.0
 """The owner's margin over the handlers' sum: "must exceed 8 h. I'd set 9 h"
@@ -615,6 +622,130 @@ flight when that idle expires (the serial loop reclaims between commands), then
 the rerun. An entry older than this has failed a rerun or is held by a worker
 that is gone. Archiver's reaper horizon is a different number, sized by
 CannObserv/archiver#662 from the same mirrors."""
+
+
+# --- processor.process: both thresholds sized from Processor's loop (#185 PR B) ---
+#
+# Archiver's slice C issues feature and alignment runs beside Watcher's
+# extractions: about 1,050 in its backfill, two in flight at a time, on
+# Processor's one serial consumer. Pending then sits above zero across ticks
+# with nothing wrong, so the two-tick rule would warn for the whole backfill,
+# and the head waits behind runs of up to 300 s, past the shared five minutes.
+# Both rules are sized from Processor's settings (processor `main` `05c2622`,
+# `src/processor/settings.py`) and Archiver's throttle instead. They must be
+# deployed before slice C's issuance flag turns on.
+#
+# Processor's loop (`src/processor/consumer.py:163-203`): each step first walks
+# the WHOLE pending list when a reclaim is due, running every entry idle past
+# the claim idle, then reads one message. A strike leaves its entry pending; it
+# reruns only from such a walk. So the head waits for the run in flight plus one
+# walk, and every rerun waits the same way.
+
+PROCESSOR_EXTRACTION_TIMEOUT_SECONDS = 120.0
+"""Mirrors ``extraction_timeout_s`` (120): Watcher's extractions.
+
+**Movers, which no commit records:** ``CO_PROCESSOR_EXTRACTION_TIMEOUT_S`` in
+``/etc/processor/.env``, the unit's ``EnvironmentFile=``."""
+
+PROCESSOR_AUDIO_FEATURES_TIMEOUT_SECONDS = 120.0
+"""Mirrors ``audio_features_timeout_s`` (120): Archiver's feature runs
+(CannObserv/processor#197).
+
+**Movers, which no commit records:** ``CO_PROCESSOR_AUDIO_FEATURES_TIMEOUT_S`` in
+``/etc/processor/.env``."""
+
+PROCESSOR_ALIGN_TIMEOUT_SECONDS = 240.0
+"""Mirrors ``align_timeout_s`` (240): Archiver's alignments, the longest today
+(CannObserv/processor#197).
+
+**Movers, which no commit records:** ``CO_PROCESSOR_ALIGN_TIMEOUT_S`` in
+``/etc/processor/.env``."""
+
+PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS = 60.0
+"""Mirrors ``_POST_EXTRACTION_ALLOWANCE_MS`` (60,000), Processor's
+``src/processor/settings.py:18``: what a run may spend after its transform, on
+the output store write and the publish. Processor's own reclaim floor counts
+it. Not a setting: only a commit in processor moves it."""
+
+PROCESSOR_MAX_ATTEMPTS = 3
+"""Mirrors ``max_attempts`` (3): runs of one command before the cap
+dead-letters it. A transient escape (broker, GCS) is uncapped and stays pending.
+
+**Movers, which no commit records:** ``CO_PROCESSOR_MAX_ATTEMPTS`` in
+``/etc/processor/.env``."""
+
+PROCESSOR_RECLAIM_MIN_IDLE_SECONDS = 600.0
+"""Mirrors ``reclaim_min_idle_ms`` (600,000): a struck entry reruns once idle
+this long, counted from its last delivery or claim, so it covers the run that
+struck. Processor refuses one not above the longest timeout plus the allowance.
+
+**Movers, which no commit records:** ``CO_PROCESSOR_RECLAIM_MIN_IDLE_MS`` in
+``/etc/processor/.env``."""
+
+PROCESSOR_RECLAIM_INTERVAL_SECONDS = 60.0
+"""Mirrors ``reclaim_interval_s`` (60): how often a step starts a walk.
+
+**Movers, which no commit records:** ``CO_PROCESSOR_RECLAIM_INTERVAL_S`` in
+``/etc/processor/.env``."""
+
+ARCHIVER_PROCESS_IN_FLIGHT = 2
+"""Archiver's throttle on ``content.process``: at most this many processing
+requests issued without a closing fact (CannObserv/archiver#662, slice C; an
+operator knob, default 2). Per stream, by the cli ruling (archiver#662,
+issuecomment-7862538710), and pinned at 2 by Processor's own bound on Watcher's
+1,800 s wait (CannObserv/processor#197).
+
+**Movers, which no commit records:** Archiver's ``content.process`` throttle
+knob, in ``/etc/archiver/.env`` once slice C ships it; its name is not chosen
+yet. Raised, both thresholds below go stale-low and warn early."""
+
+PROCESS_HANDLER_CEILING_SECONDS = (
+    max(
+        PROCESSOR_EXTRACTION_TIMEOUT_SECONDS,
+        PROCESSOR_AUDIO_FEATURES_TIMEOUT_SECONDS,
+        PROCESSOR_ALIGN_TIMEOUT_SECONDS,
+    )
+    + PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS
+)
+"""One run at its ceiling, 300 s today: the longest transform timeout plus the
+store write and publish after it."""
+
+PROCESS_WARN_UNDELIVERED_AGE_SECONDS = (
+    ARCHIVER_PROCESS_IN_FLIGHT * PROCESSOR_MAX_ATTEMPTS * PROCESS_HANDLER_CEILING_SECONDS
+    + PROCESSOR_EXTRACTION_TIMEOUT_SECONDS
+    + PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS
+)
+"""``processor.process``'s undelivered threshold, 1,980 s today: Processor's own
+bound shape ("Archiver's N outstanding commands x max_attempts x the longest,
+plus one extraction", ``settings.py:63-67``) with every run at its ceiling.
+The head's real wait - the run in flight plus one walk - is at most that,
+unless several of Watcher's extractions strike in one walk, which is a fault
+worth the warning. Processor's 1,560 s is a different wait: a Watcher command's
+to its fact, at the transform timeouts alone."""
+
+PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS = (
+    PROCESS_WARN_UNDELIVERED_AGE_SECONDS
+    + (PROCESSOR_MAX_ATTEMPTS - 1)
+    * (
+        PROCESSOR_RECLAIM_MIN_IDLE_SECONDS
+        + PROCESSOR_RECLAIM_INTERVAL_SECONDS
+        + PROCESS_WARN_UNDELIVERED_AGE_SECONDS
+    )
+    + PROCESS_HANDLER_CEILING_SECONDS
+)
+"""``processor.process``'s entry-age threshold, 7,560 s (2 h 6 m) today. Read off
+the id, so it starts at publish: the first wait, then each rerun - the claim
+idle (from delivery, so it covers the run before it), up to one interval for
+the next walk, and the same wait for the walk to reach it - then the last run.
+An entry older than this has outlived its attempts without a dead-letter: a
+transient escape looping on a broker or store fault, or a worker gone with it
+held.
+
+**Not widened for a restart.** Processor keeps its strike count in memory, so a
+restart gives a poison command up to ``max_attempts`` more runs
+(``consumer.py:9-11``), and one restarted mid-run can pass this age while
+still legitimately retrying. A restart during a poison run is worth seeing
+(CannObserv/broker#185 PR B)."""
 
 # --- who owes each DLQ its triage (CannObserv/broker#1 Phase 5) ---
 #
@@ -1124,14 +1255,17 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
     # (CannObserv/broker#75, 2026-10-02), so it outlives any outage of
     # processor's, and "Processor is down" - the state the design surfaces on
     # the watcher side as processing_timeout - reads here as the undelivered
-    # age, not group-missing. The undelivered threshold is the shared one on
-    # the shared assumption (see its comment).
+    # age, not group-missing. processor.process's two thresholds are sized from
+    # Processor's loop and Archiver's throttle (PROCESS_WARN_* above, #185 PR B);
+    # archiver.derived keeps the shared ones.
     StreamCheck(
         CONTENT_PROCESS,
         never_trimmed=True,
         groups=(
             GroupCheck(
-                PROCESS_GROUP, warn_undelivered_age_seconds=GROUP_WARN_UNDELIVERED_AGE_SECONDS
+                PROCESS_GROUP,
+                warn_undelivered_age_seconds=PROCESS_WARN_UNDELIVERED_AGE_SECONDS,
+                warn_pending_entry_age_seconds=PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS,
             ),
         ),
     ),
@@ -1140,6 +1274,13 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
         groups=(
             GroupCheck(
                 DERIVED_GROUP, warn_undelivered_age_seconds=GROUP_WARN_UNDELIVERED_AGE_SECONDS
+            ),
+            # Archiver acks every fact and parks none (CannObserv/broker#185,
+            # Archiver's answer (a)), a row write per fact: the shared rules fit.
+            GroupCheck(
+                ARCHIVER_DERIVED_GROUP,
+                warn_undelivered_age_seconds=GROUP_WARN_UNDELIVERED_AGE_SECONDS,
+                dormant_until_seen=True,
             ),
         ),
     ),

@@ -812,8 +812,11 @@ ANSWERED_READS: dict[str, dict[str, frozenset[str]]] = {
     "archiver": {
         "+xread": frozenset({INFO_WATCH_STATUS}),
         # The dashboard's lag read, one XPENDING per owned group: the third
-        # since archiver#369, asked for on CannObserv/archiver#459 (broker#136).
-        "+xpending": frozenset({CONTENT_REVISIONS, CONTENT_ARTIFACTS, INFO_WATCH_EVENTS}),
+        # since archiver#369, asked for on CannObserv/archiver#459 (broker#136);
+        # the fourth, `archiver.derived`, answered for slice C (broker#185 (b)).
+        "+xpending": frozenset(
+            {CONTENT_REVISIONS, CONTENT_ARTIFACTS, INFO_WATCH_EVENTS, CONTENT_DERIVED}
+        ),
         # info.watch-events.dlq's pair is the drainer's audit, derived from the
         # role (CannObserv/broker#93) rather than answered: archiver#369 has
         # no call site yet, and watcher's two queues were derived the same way.
@@ -1458,6 +1461,37 @@ def test_replicator_serves_content_media_and_cannot_cap_its_queue(users) -> None
         )
 
 
+def test_archiver_issues_content_process_and_can_neither_read_nor_cap_it(users) -> None:
+    """Slice C's issuer (CannObserv/archiver#662; CannObserv/broker#185 PR B),
+    the second producer beside Watcher: `+xadd` in a selector and nothing else.
+    No group command, so archiver cannot take delivery in `processor.process`
+    (broker#43's hole); no trim, so the stream stays Never XTRIMmed; no key on
+    the queue, Processor's to write and drain."""
+    rules = users["archiver"]
+    assert admits(selector_patterns(rules, "+xadd"), CONTENT_PROCESS)
+    assert not admits(root_key_patterns(rules), CONTENT_PROCESS)
+    for command in GROUP_CONSUMER_COMMANDS:
+        assert not reaches(rules, command, CONTENT_PROCESS), (
+            f"archiver can {command} the processing commands it issues (broker#43)"
+        )
+    assert not admits(selector_patterns(rules, "+xtrim"), CONTENT_PROCESS)
+    assert not admits(key_patterns(rules), dlq_name(CONTENT_PROCESS))
+
+
+def test_archiver_consumes_content_derived_and_writes_no_queue(users) -> None:
+    """Slice C's consumer, `archiver.derived`: the group set Archiver holds on
+    `content.artifacts`, and nothing on `content.derived.dlq`. Archiver acks
+    every fact and parks none (CannObserv/broker#185, Archiver's answer (a)),
+    so the queue stays Watcher's alone. Nor can it publish a fact or cap the
+    stream: both are Processor's."""
+    rules = users["archiver"]
+    for command in GROUP_CONSUMER_COMMANDS:
+        assert reaches(rules, command, CONTENT_DERIVED), command
+    assert not admits(key_patterns(rules), dlq_name(CONTENT_DERIVED))
+    for command in ("+xadd", "+xtrim", "+xdel"):
+        assert not admits(selector_patterns(rules, command), CONTENT_DERIVED), command
+
+
 def test_the_media_stanzas_name_their_contract_and_requests() -> None:
     """Read off the contract, not the wire: each stanza says which, so the next
     reader can tell these grants from the captured ones."""
@@ -1509,14 +1543,16 @@ def test_archiver_issues_info_watch_check_and_can_neither_read_nor_cap_it(users)
     assert not admits(key_patterns(rules), dlq_name(INFO_WATCH_CHECK))
 
 
-def test_archivers_xpending_is_the_three_groups_its_dashboard_reads(users) -> None:
+def test_archivers_xpending_is_the_four_groups_its_dashboard_reads(users) -> None:
     """`+xpending` has a selector of its own (CannObserv/broker#93), so it
     follows the group commands onto `info.watch-events` only because archiver
     asked: its dashboard's lag read gained the group in archiver#369, and the
     first home load was refused (2026-11-03T14:27:34Z, CannObserv/broker#136).
-    The selector stays its own, so the next consumed stream is asked again."""
+    The selector stays its own, so the next consumed stream is asked again -
+    and `content.derived` was, before slice C consumes it: `archiver.derived`
+    joins `OWNED_GROUPS` (CannObserv/broker#185, Archiver's answer (b))."""
     rules = users["archiver"]
-    for topic in (CONTENT_REVISIONS, CONTENT_ARTIFACTS, INFO_WATCH_EVENTS):
+    for topic in (CONTENT_REVISIONS, CONTENT_ARTIFACTS, INFO_WATCH_EVENTS, CONTENT_DERIVED):
         assert reaches(rules, "+xreadgroup", topic)
         assert reaches(rules, "+xpending", topic)
     assert not reaches(rules, "+xpending", INFO_WATCH_STATUS)
@@ -2794,6 +2830,33 @@ def test_archiver_issues_content_media_and_is_refused_the_rest(tracked_acl_broke
             refused()
 
 
+def test_archiver_issues_content_process_and_reads_content_derived(tracked_acl_broker) -> None:
+    """Slice C on redis's own matcher (CannObserv/broker#185 PR B): archiver
+    issues a processing command and reads its facts in `archiver.derived`,
+    and cannot cap either stream, read Processor's commands, publish a fact,
+    or write either queue."""
+    client = tracked_acl_broker("archiver")
+    assert client.xadd(CONTENT_PROCESS, {"k": "v"}), "archiver cannot issue a processing command"
+    group = group_name(CONTENT_DERIVED, "archiver")
+    client.xgroup_create(CONTENT_DERIVED, group, id="$", mkstream=True)
+    for refused in (
+        lambda: client.xtrim(CONTENT_PROCESS, maxlen=0),
+        lambda: client.xrange(CONTENT_PROCESS),
+        lambda: client.xreadgroup(
+            group_name(CONTENT_PROCESS, "processor"), "worker", {CONTENT_PROCESS: ">"}
+        ),
+        lambda: client.xadd(dlq_name(CONTENT_PROCESS), {"k": "v"}),
+        lambda: client.xadd(CONTENT_DERIVED, {"k": "forged"}),
+        lambda: client.xtrim(CONTENT_DERIVED, maxlen=0),
+        lambda: client.xadd(dlq_name(CONTENT_DERIVED), {"k": "v"}),
+    ):
+        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+            refused()
+    assert client.xreadgroup(group, "archiver-1", {CONTENT_DERIVED: ">"}) == []
+    assert client.xack(CONTENT_DERIVED, group, "0-1") == 0
+    assert client.xpending(CONTENT_DERIVED, group)["pending"] == 0
+
+
 def test_replicator_drains_content_media_dlq_without_trimming_it(tracked_acl_broker) -> None:
     """The queue written, audited and emptied per entry, never capped; the
     command stream neither forged nor capped."""
@@ -2882,22 +2945,23 @@ def test_only_the_consumer_can_create_and_take_delivery_in_its_group(
     On a server of its own, so the stream does not exist when the consumer
     creates its group: `XGROUP CREATE ... MKSTREAM` is how each driver meets
     its stream on first boot, and a key pattern admits a key that is not
-    there yet. The producer - the one identity the old root let in - is
+    there yet. Each producer - the identity the old root let in - is
     refused first the early `XGROUP CREATE` at `$` under the consumer's own
     name, which would have skipped the backlog the consumer boots to, and then
     every group command on the live group; the consumer is delivered the entry
     the intruder could not take. Once per consuming service, so each of
     `content.revisions`' two groups is asked (CannObserv/broker#78).
     """
-    # A grouped stream has one producer; only the groupless LWW has two.
-    (producer,) = documented_producers()[topic]
+    # Every producer is an intruder: `content.process` has two since
+    # CannObserv/broker#185 PR B, Watcher and Archiver, and each is refused.
     group = group_name(topic, consumer)
     admin = fresh_acl_broker("acladmin")
-    intruder = fresh_acl_broker(producer)
+    intruders = [fresh_acl_broker(p) for p in sorted(documented_producers()[topic])]
     assert not admin.exists(topic)
     # The early create, under the consumer's own name, before its first boot.
-    with pytest.raises(redis_pkg.exceptions.NoPermissionError):
-        intruder.xgroup_create(topic, group, id="$", mkstream=True)
+    for intruder in intruders:
+        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+            intruder.xgroup_create(topic, group, id="$", mkstream=True)
     assert not admin.exists(topic), "a refused MKSTREAM still made the stream"
 
     owner = fresh_acl_broker(consumer)
@@ -2905,13 +2969,14 @@ def test_only_the_consumer_can_create_and_take_delivery_in_its_group(
     with _seeder(fresh_acl_broker) as seeder:
         entry = seeder.xadd(topic, {"k": "v"})
 
-    for refused in (
-        lambda: intruder.xreadgroup(group, "intruder", {topic: ">"}, count=1),
-        lambda: intruder.xack(topic, group, entry),
-        lambda: intruder.xautoclaim(topic, group, "intruder", min_idle_time=0),
-    ):
-        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
-            refused()
+    for intruder in intruders:
+        for refused in (
+            lambda i=intruder: i.xreadgroup(group, "intruder", {topic: ">"}, count=1),
+            lambda i=intruder: i.xack(topic, group, entry),
+            lambda i=intruder: i.xautoclaim(topic, group, "intruder", min_idle_time=0),
+        ):
+            with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+                refused()
 
     ((_stream, [(delivered, _fields)]),) = owner.xreadgroup(group, "worker", {topic: ">"}, count=1)
     assert delivered == entry, f"{group} was delivered {delivered}, not the entry seeded here"
