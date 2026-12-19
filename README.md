@@ -146,7 +146,11 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   `content.artifacts` under grants both already held. Grants live
   2026-12-19T01:52:54Z. Its thresholds followed once replicator#362's 4 h
   deadline reached Replicator's main: undelivered 9 h, and an entry age of
-  21 h 10 m in place of the two-tick rule.
+  21 h 10 m in place of the two-tick rule. PR B, archiver#662's slice C:
+  archiver's `+xadd ~content.process` beside Watcher, `archiver.derived` on
+  `content.derived` (consume and `+xpending`, no queue: Watcher's alone), and
+  `processor.process` resized for the backfill - undelivered 1,980 s, an entry
+  age of 7,560 s in place of the two-tick rule.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home

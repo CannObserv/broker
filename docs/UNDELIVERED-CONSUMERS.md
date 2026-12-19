@@ -82,7 +82,7 @@ So the check compares positions and dates one entry:
 4. behind, and `XRANGE <stream> (<last-delivered-id> + COUNT 1` gives the oldest
    entry it has not been offered. The timestamp in that id is its age.
 
-**The threshold is 5 minutes on ten of the thirteen groups, and it is not a
+**The threshold is 5 minutes on ten of the fourteen groups, and it is not a
 mirrored constant.** Every other threshold in this probe copies a retention cap
 owned in another repo; this one is owned here, because it describes the
 consumer's read loop as this node can observe it. All six live groups are blocking `XREADGROUP`
@@ -97,7 +97,13 @@ CannObserv/broker#62, `processor.process` (re-homed from Observo by #75) and
 `watcher.derived`, take the value on the same assumption - a blocking read
 through co-core-aio's driver, which Processor confirmed for its loop when it
 went live (broker#75, 2026-10-03) - and CannObserv/processor#1 and watcher#325
-are where a different loop would be stated.
+are where a different loop would be stated. `processor.process` keeps that read
+but not the value since CannObserv/broker#185 PR B: Archiver's slice C puts two
+requests of up to three 300 s runs each ahead of the head, so it takes 1,980 s,
+`PROCESS_WARN_UNDELIVERED_AGE_SECONDS`, derived from Processor's settings and
+Archiver's throttle, and an entry age in place of the two-tick rule
+([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*). `archiver.derived`, the same
+PR's, takes five minutes: one row write per fact, every fact acked.
 `provisioner.revisions` (CannObserv/broker#78) takes it on the same
 assumption, read off its source: the driver's blocking read, 5 s, one entry.
 `replicator.persist` (CannObserv/broker#64) took it on `content.replicate`'s

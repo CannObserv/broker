@@ -103,7 +103,7 @@ Per tick it probes:
 - last-entry age for the groupless streams (15 min for the two `*/5` LWW
   streams; 2h for `info.registry`'s hourly snapshot, skipped while the stream
   is empty - the corpus-size guard);
-- the `pending` count of **all thirteen** consumer groups on the node -
+- the `pending` count of **all fourteen** consumer groups on the node -
   `archiver.revisions`, `archiver.artifacts`, `watcher.blobs`,
   `replicator.fetch`, `replicator.replicate`, the processing pair's
   `processor.process` and `watcher.derived` (CannObserv/broker#62, #75),
@@ -111,12 +111,11 @@ Per tick it probes:
   (CannObserv/broker#78), `content.revisions`' second group, and the
   headless-Watcher pair's `archiver.watch-events` and `watcher.watch-check`
   (CannObserv/broker#93), `replicator.capture` (CannObserv/broker#114) and
-  `replicator.media` (CannObserv/broker#185), each declared before its ends
-  ship - WARN on non-zero across two consecutive ticks, with the count carried
-  in `StateDirectory=broker-bus-health`. `provisioner.revisions` alone takes an
-  entry age instead (*Pending age* below); `replicator.media` needs one too,
-  since a media command stays pending for hours, and it is owed with its
-  undelivered threshold (below). Nobody else watches these groups,
+  `replicator.media` and `archiver.derived` (CannObserv/broker#185), each
+  declared before its ends ship - WARN on non-zero across two consecutive
+  ticks, with the count carried in `StateDirectory=broker-bus-health`.
+  `provisioner.revisions`, `processor.process` and `replicator.media` take an
+  entry age instead (*Pending age* below). Nobody else watches these groups,
   and this is the one place that can;
 - **a consumer group that does not exist** on one of those ten streams
   (`group-missing`) - absent from the stream's `XINFO GROUPS` reply, so its lag
@@ -158,11 +157,13 @@ Per tick it probes:
   this finding while it has never existed; once seen, its pending count rides
   the state file and its absence is this finding every tick;
 - **the age of the oldest entry a group has not been DELIVERED** - WARN over 5
-  minutes on ten of the thirteen groups, over 320 s on `replicator.fetch` and
+  minutes on ten of the fourteen groups, over 320 s on `replicator.fetch` and
   `replicator.capture` (two fetch handlers at Replicator's ceiling,
-  CannObserv/broker#114, #117), and over 9 h on `replicator.media` (Archiver's
+  CannObserv/broker#114, #117), over 9 h on `replicator.media` (Archiver's
   two commands in flight at Replicator's 4 h deadline, plus an hour,
-  CannObserv/broker#185). The check a
+  CannObserv/broker#185), and over 1,980 s on `processor.process` (Archiver's
+  two requests in flight, three 300 s runs each, plus one extraction,
+  #185 PR B). The check a
   pending count cannot make, and the one the 2026-09-16 event asked for; see
   [UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md);
 - every `*.dlq` key via `SCAN` - WARN on any non-zero depth, with the drainer
@@ -238,6 +239,18 @@ Older than that, its worker has failed a rerun or is gone with it held; the
 finding says so, where provisioner's says it keeps no dead-letter queue
 (`GroupCheck.keeps_no_dlq`).
 
+`processor.process` (CannObserv/broker#185 PR B) takes it for Archiver's
+backfill: two requests in flight on Processor's one serial consumer, and a
+strike pending until a reclaim walk reruns it, so pending sits above zero for
+hours with nothing wrong. Its threshold, `PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS`,
+7,560 s today, counts from publish: the undelivered wait (1,980 s), then two
+reruns, each the claim idle (600 s, from delivery), one walk interval (60 s) and
+the same wait again, then the last 300 s run. Older than that, the entry has
+outlived its attempts without a dead-letter: a transient escape looping on a
+broker or store fault, or a worker gone with it held. A Processor restart resets
+its in-memory strike count, so a poison command restarted mid-run can also pass
+it; that is worth seeing, and the threshold is not widened for it.
+
 Read from `XINFO STREAM <stream> FULL`, which lists each group's pending
 entries oldest first, ten at most, inside `brokeradmin`'s `+xinfo` - no new
 grant.
@@ -280,6 +293,8 @@ of:
 | `FETCH_HANDLER_CEILING_SECONDS` (160) | Replicator's stop-budget sum for one fetch handler, `tests/test_deploy.py` at `9fcd33b`: a poll and its pacing bound (`REPLICATOR_READ_BLOCK_MS`, 5 s each), the whole-fetch deadline a render runs within (`REPLICATOR_MAX_FETCH_SECONDS`, 120 s, CannObserv/replicator#138) and the store (`REPLICATOR_BLOB_TIMEOUT_SECONDS`, 30 s). Movers: those three in `/etc/replicator/.env`. Doubled into the 320 s undelivered threshold of `replicator.fetch` and `replicator.capture`, the handler in flight plus one reclaim (CannObserv/broker#114, #117) |
 | `REPLICATOR_MEDIA_MAX_SECONDS` (14,400), `REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS` (15,000) | Replicator's media deadline and reclaim idle, `docs/contracts/content-media-issuer-contract.md`, *Limits*, at `24571db` (CannObserv/replicator#362, #374). Movers: `REPLICATOR_MEDIA_MAX_SECONDS`, `REPLICATOR_MEDIA_CLAIM_MIN_IDLE_MS`, `/etc/replicator/.env` |
 | `ARCHIVER_MEDIA_IN_FLIGHT` (2) | Archiver's throttle on media commands without a closing fact, CannObserv/archiver#662 slice B, unbuilt: an operator knob, default 2, name not chosen. With the three above it sizes `replicator.media`'s 9 h undelivered and 21 h 10 m entry-age thresholds (CannObserv/broker#185). Raised, both warn early |
+| `PROCESSOR_{EXTRACTION,AUDIO_FEATURES,ALIGN}_TIMEOUT_SECONDS` (120, 120, 240), `PROCESSOR_MAX_ATTEMPTS` (3), `PROCESSOR_RECLAIM_MIN_IDLE_SECONDS` (600), `PROCESSOR_RECLAIM_INTERVAL_SECONDS` (60) | Processor's settings at `05c2622`, `src/processor/settings.py`. Movers: `CO_PROCESSOR_*` of the same names (`_S`, `_MS`), `/etc/processor/.env`. `PROCESSOR_POST_TRANSFORM_ALLOWANCE_SECONDS` (60) is `_POST_EXTRACTION_ALLOWANCE_MS`, a constant only a commit moves |
+| `ARCHIVER_PROCESS_IN_FLIGHT` (2) | Archiver's `content.process` throttle, CannObserv/archiver#662 slice C, unbuilt, per stream by the cli ruling: default 2, name not chosen. With Processor's settings it sizes `processor.process`'s 1,980 s undelivered and 7,560 s entry-age thresholds (CannObserv/broker#185 PR B). Raised, both warn early |
 | `DLQ_DRAINERS` (who triages each `*.dlq`) | the `DLQ (writer / drainer)` column of [STREAMS.md](STREAMS.md), the rule in [DLQ-DRAINING.md](DLQ-DRAINING.md) - an assignment, so it has no computable source; the keys are still derived through co-core's `dlq_name()` |
 
 **Only a raised cap fails safe.** Raised at home and not here, the threshold
