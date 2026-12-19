@@ -133,10 +133,14 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
 - **GitHub must let Actions open the PR:** Settings > Actions > General >
   *Allow GitHub Actions to create and approve pull requests*. Off, the branch
   is pushed, the job fails naming the setting, and the next run keeps the row.
-- **No check runs on that PR until a person closes and reopens it.** It is
-  opened with `GITHUB_TOKEN`, which starts no workflow, so a required check
-  never reports: closing and reopening it, before the merge, is a weekly
-  operator step. A GitHub App token would avoid it, at the cost of a secret.
+- **The workflow starts that PR's checks itself** (gregoryfoster/skills#803,
+  since #211's bump). A push made with `GITHUB_TOKEN` gets its `pull_request`
+  runs held for approval (`action_required`, no jobs), and a required check
+  never reports. A second job, `start-checks`, approves the runs held on the
+  commit `measure` pushed: its token holds `actions: write` alone, with no
+  checkout and no secret. A refused approval fails the cadence run. A check
+  still waiting is a human's: approve the held runs, push to the branch, or
+  close and reopen the PR.
   If it shows a conflict, dispatch the workflow: its merge has every driver.
 - **The merge drivers are per clone.** `.gitattributes` names two drivers git
   does not have built in, and git config isn't versioned. Without them the
