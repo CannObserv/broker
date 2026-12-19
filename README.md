@@ -150,7 +150,8 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   archiver's `+xadd ~content.process` beside Watcher, `archiver.derived` on
   `content.derived` (consume and `+xpending`, no queue: Watcher's alone), and
   `processor.process` resized for the backfill - undelivered 1,980 s, an entry
-  age of 7,560 s in place of the two-tick rule.
+  age of 7,560 s in place of the two-tick rule. Grants live
+  2026-12-19T08:05:49Z.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home
