@@ -590,6 +590,19 @@ def test_a_group_threshold_must_be_positive(field) -> None:
         GroupCheck("g", **{field: 0.0})
 
 
+def test_keeps_no_dlq_needs_the_entry_age_rule_it_words() -> None:
+    """The flag only chooses an entry-age finding's reason; alone it is a typo."""
+    with pytest.raises(ValueError, match="keeps_no_dlq"):
+        GroupCheck("g", keeps_no_dlq=True)
+
+
+def test_keeps_no_dlq_is_provisioners_alone() -> None:
+    """Replicator dead-letters media (`content.media.dlq`, CannObserv/broker#185);
+    provisioner alone declined a queue (CannObserv/broker#78)."""
+    flagged = [g.name for c in STREAM_CHECKS for g in c.groups if g.keeps_no_dlq]
+    assert flagged == ["provisioner.revisions"]
+
+
 def test_every_probed_group_carries_an_undelivered_threshold() -> None:
     """A group row without one is a group nobody watches for a stopped reader.
 
@@ -597,18 +610,15 @@ def test_every_probed_group_carries_an_undelivered_threshold() -> None:
     arrives with the threshold or fails here - which is the half of broker#20
     that outlives the seven groups declared today.
 
-    The one exception is named, with the issue that owes its source:
-    `UNDELIVERED_THRESHOLD_OWED` (CannObserv/broker#185). Equality, not a
-    subset, so the exemption cannot widen silently, and an entry left behind
-    once its threshold lands fails here too.
+    No exception: `replicator.media` was the one, owed by
+    CannObserv/replicator#362 until its deadline reached Replicator's `main`
+    (CannObserv/broker#185), and the exemption went with it.
     """
     missing = {
         g.name for c in STREAM_CHECKS for g in c.groups if g.warn_undelivered_age_seconds is None
     }
-    assert missing == set(bus_health.UNDELIVERED_THRESHOLD_OWED), (
-        f"groups with no undelivered threshold: {sorted(missing)}; "
-        f"owed: {sorted(bus_health.UNDELIVERED_THRESHOLD_OWED)}"
-    )
+    assert missing == set(), f"groups with no undelivered threshold: {sorted(missing)}"
+    assert not hasattr(bus_health, "UNDELIVERED_THRESHOLD_OWED")
 
 
 def test_content_blobs_carries_no_retention_opinion() -> None:
@@ -887,7 +897,7 @@ def test_both_fetch_handler_groups_clear_two_handlers_at_replicators_ceiling() -
         n: t
         for n, t in thresholds.items()
         if n not in _ON_THE_FETCH_HANDLER
-        and n not in bus_health.UNDELIVERED_THRESHOLD_OWED
+        and n != "replicator.media"
         and t != bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS
     }
     assert off_shared == {}
@@ -900,22 +910,11 @@ def test_the_fetch_handler_threshold_moves_with_its_ceiling() -> None:
     the source: the threshold's assignment, evaluated with a moved ceiling, and
     each fetch-handler row passing the constant by name.
     """
-    tree = ast.parse(Path(bus_health.__file__).read_text())
-    (assigned,) = [
-        node.value
-        for node in tree.body
-        if isinstance(node, ast.Assign)
-        and any(
-            isinstance(t, ast.Name) and t.id == "FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS"
-            for t in node.targets
-        )
-    ]
-    # Safe to eval: one expression from this repo's own module, its names supplied.
-    moved = eval(
-        compile(ast.Expression(assigned), "bus_health.py", "eval"),
-        {"FETCH_HANDLER_CEILING_SECONDS": 200.0},
+    moved = _evaluated(
+        "FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS", {"FETCH_HANDLER_CEILING_SECONDS": 200.0}
     )
     assert moved == 400.0
+    tree = ast.parse(Path(bus_health.__file__).read_text())
 
     by_constant = ("FETCH_GROUP", "CAPTURE_GROUP")
     assert {getattr(bus_health, k) for k in by_constant} == _ON_THE_FETCH_HANDLER
@@ -967,14 +966,17 @@ def test_content_media_is_a_never_trimmed_command_stream_with_one_pool() -> None
     Archiver's first command, so a stream Archiver has written without it is
     the go-live order inverted.
 
-    **No threshold yet.** Media runs for hours per command, so neither the
-    shared undelivered age nor the fetch handler's fits, and the deadline both
-    would be sized from is CannObserv/replicator#362's to set. The row carries
-    neither threshold until it does: the accepted limit, named in
-    `UNDELIVERED_THRESHOLD_OWED`.
+    **Its own two thresholds.** Media runs for hours per command, so neither
+    the shared undelivered age nor the fetch handler's fits, and a command in
+    flight across two ticks would trip the two-tick rule: both are sized from
+    Replicator's deadline instead (CannObserv/broker#185).
     """
     check = _check_for(CONTENT_MEDIA)
-    assert _only_group(check) == GroupCheck("replicator.media")
+    assert _only_group(check) == GroupCheck(
+        "replicator.media",
+        warn_undelivered_age_seconds=bus_health.MEDIA_WARN_UNDELIVERED_AGE_SECONDS,
+        warn_pending_entry_age_seconds=bus_health.MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS,
+    )
     assert bus_health.MEDIA_GROUP == group_name(CONTENT_MEDIA, "replicator")
     assert check.never_trimmed is True
     assert check.warn_length is None
@@ -982,11 +984,122 @@ def test_content_media_is_a_never_trimmed_command_stream_with_one_pool() -> None
     assert bus_health.DLQ_DRAINERS[dlq_name(CONTENT_MEDIA)] == "replicator"
 
 
-def test_the_owed_threshold_names_the_issue_that_owes_its_source() -> None:
-    """The exemption is one group, and it says who sets the number."""
-    assert bus_health.UNDELIVERED_THRESHOLD_OWED == {
-        "replicator.media": "CannObserv/replicator#362",
+def test_the_media_thresholds_are_replicators_deadline_and_idle_at_today_s_values() -> None:
+    """The arithmetic, at the mirrored values (CannObserv/broker#185).
+
+    Undelivered: Archiver's in-flight cap of commands, each up to one deadline,
+    is the longest the head can wait on one serial worker (`PollCadence`'s two
+    handlers at N=2), plus the owner's hour: 9 h, replicator#362's own figure.
+
+    Pending-entry age, read off the id so it starts at publish: that wait, then
+    the claim idle (counted from the delivery, so it covers the first run), then
+    the handler in flight when the idle expires, then the rerun: 21 h 10 m.
+    """
+    assert bus_health.REPLICATOR_MEDIA_MAX_SECONDS == 14_400.0
+    assert bus_health.REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS == 15_000.0
+    assert bus_health.ARCHIVER_MEDIA_IN_FLIGHT == 2
+    assert bus_health.MEDIA_UNDELIVERED_MARGIN_SECONDS == 3_600.0
+    assert bus_health.MEDIA_WARN_UNDELIVERED_AGE_SECONDS == 9 * 3600.0
+    assert bus_health.MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS == 21 * 3600.0 + 600.0
+    for name in (
+        "REPLICATOR_MEDIA_MAX_SECONDS",
+        "REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS",
+        "ARCHIVER_MEDIA_IN_FLIGHT",
+    ):
+        assert "**Movers, which no commit records:**" in _constant_docstring(name), name
+    assert "replicator#362" in _constant_docstring("MEDIA_UNDELIVERED_MARGIN_SECONDS")
+
+
+def _evaluated(name: str, names: dict[str, float]) -> float:
+    """A module-level assignment in bus_health.py, evaluated with `names`."""
+    tree = ast.parse(Path(bus_health.__file__).read_text())
+    (assigned,) = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)
+    ]
+    # Safe to eval: one expression from this repo's own module, its names supplied.
+    return eval(compile(ast.Expression(assigned), "bus_health.py", "eval"), names)
+
+
+def test_the_media_thresholds_move_with_their_mirrors() -> None:
+    """Derived, never spelled: each mover moves both thresholds, and the row
+    passes both constants by name."""
+    assert (
+        _evaluated(
+            "MEDIA_WARN_UNDELIVERED_AGE_SECONDS",
+            {
+                "ARCHIVER_MEDIA_IN_FLIGHT": 3,
+                "REPLICATOR_MEDIA_MAX_SECONDS": 100.0,
+                "MEDIA_UNDELIVERED_MARGIN_SECONDS": 7.0,
+            },
+        )
+        == 307.0
+    )
+    assert (
+        _evaluated(
+            "MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS",
+            {
+                "MEDIA_WARN_UNDELIVERED_AGE_SECONDS": 1000.0,
+                "REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS": 110.0,
+                "REPLICATOR_MEDIA_MAX_SECONDS": 100.0,
+            },
+        )
+        == 1310.0
+    )
+    tree = ast.parse(Path(bus_health.__file__).read_text())
+    passed = {
+        kw.arg: ast.unparse(kw.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) == "GroupCheck"
+        and node.args
+        and getattr(node.args[0], "id", None) == "MEDIA_GROUP"
+        for kw in node.keywords
     }
+    assert passed == {
+        "warn_undelivered_age_seconds": "MEDIA_WARN_UNDELIVERED_AGE_SECONDS",
+        "warn_pending_entry_age_seconds": "MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS",
+    }
+
+
+async def test_a_media_command_in_flight_across_ticks_is_quiet(fake_redis, monkeypatch) -> None:
+    """A command running for hours is pending every tick: no two-tick finding,
+    and no entry-age one inside the bound. fakeredis's `XINFO STREAM ... FULL`
+    carries no pending lists, so that read is stood in for, as for provisioner."""
+    now_ms = int(time.time() * 1000)
+    young = f"{now_ms - 10 * 3600 * 1000}-0"
+
+    async def oldest(_client, _topic):
+        return {"replicator.media": bus_health.OldestPending(young, "replicator-media-1", 1)}
+
+    monkeypatch.setattr(bus_health, "_read_oldest_pending", oldest)
+    await fake_redis.xadd(CONTENT_MEDIA, {"k": "v"}, id=young)
+    await fake_redis.xgroup_create(CONTENT_MEDIA, "replicator.media", id="0")
+    await fake_redis.xreadgroup("replicator.media", "replicator-media-1", {CONTENT_MEDIA: ">"})
+
+    findings, state = await collect_broker_findings(fake_redis, previous_state={})
+    findings, _ = await collect_broker_findings(fake_redis, previous_state=state)
+    assert not [f for f in findings if f.subject.startswith(CONTENT_MEDIA)]
+
+
+def test_a_media_command_held_past_the_bound_names_its_reclaim_not_a_missing_dlq() -> None:
+    """Replicator dead-letters what it cannot process, so the finding must not
+    say its consumer keeps no dead-letter queue: past the bound, the entry is
+    held by a worker that keeps failing on it, or by one that is gone."""
+    now_ms = 10**13
+    over = int(bus_health.MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS * 1000) + 1000
+    oldest = bus_health.OldestPending(f"{now_ms - over}-0", "replicator-media-1", 2)
+    check = _check_for(CONTENT_MEDIA)
+    (finding,) = bus_health.evaluate_pending_age(
+        check, _only_group(check), oldest=oldest, pending=1, now_ms=now_ms
+    )
+    assert finding.subject == "content.media/replicator.media"
+    assert "delivered 2 times, held by replicator-media-1; 1 pending" in finding.message
+    assert "no dead-letter queue" not in finding.message
+    assert "reclaim" in finding.message
+    assert 'see docs/BUS-HEALTH.md, "Pending age"' in finding.message
 
 
 async def test_content_media_is_silent_before_archiver_issues(fake_redis) -> None:
@@ -1016,6 +1129,7 @@ _PROVISIONER = GroupCheck(
     "provisioner.revisions",
     warn_undelivered_age_seconds=300.0,
     warn_pending_entry_age_seconds=660.0,
+    keeps_no_dlq=True,
 )
 _REVISIONS = StreamCheck(CONTENT_REVISIONS, groups=(_PROVISIONER,))
 
@@ -1039,15 +1153,18 @@ def test_content_revisions_carries_one_group_per_consuming_service() -> None:
         group_name(CONTENT_REVISIONS, "provisioner"),
         warn_undelivered_age_seconds=bus_health.GROUP_WARN_UNDELIVERED_AGE_SECONDS,
         warn_pending_entry_age_seconds=bus_health.PROVISIONER_WARN_PENDING_ENTRY_AGE_SECONDS,
+        keeps_no_dlq=True,
         dormant_until_seen=True,
     )
 
 
-def test_only_provisioner_trades_the_two_tick_rule_for_an_entry_age() -> None:
-    """An entry-age rule is a consumer's declaration that it holds entries on
-    purpose; every other group's pending is in-flight delivery or a wedge."""
+def test_provisioner_and_media_alone_trade_the_two_tick_rule_for_an_entry_age() -> None:
+    """An entry-age rule is a consumer's declaration that it holds entries
+    pending in normal operation: provisioner on purpose, Replicator's media
+    loop for a command's hours (CannObserv/broker#185). Every other group's
+    pending is in-flight delivery or a wedge."""
     aged = [g.name for c in STREAM_CHECKS for g in c.groups if g.warn_pending_entry_age_seconds]
-    assert aged == ["provisioner.revisions"]
+    assert aged == ["provisioner.revisions", "replicator.media"]
 
 
 def test_the_provisioner_threshold_is_its_mirrored_terms_summed() -> None:

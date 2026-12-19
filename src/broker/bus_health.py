@@ -494,22 +494,8 @@ CAPTURE_GROUP = group_name(CONTENT_CAPTURE, "replicator")
 # Archiver issues (CannObserv/archiver#662).
 MEDIA_GROUP = group_name(CONTENT_MEDIA, "replicator")
 
-#: The groups probed with no undelivered threshold, and the issue that owes the
-#: number each would be sized from. An accepted limit, not a default: every
-#: other group carries one, and a test holds this set equal to the groups that
-#: do not, so it cannot widen silently or outlive its threshold.
-#:
-#: `replicator.media` (CannObserv/broker#185): a media command runs for hours,
-#: so neither the shared undelivered age nor the fetch handler's fits, and the
-#: per-command deadline it is sized from is CannObserv/replicator#362's to set.
-#: The same deadline sizes the pending rule it needs: the two-tick rule this row
-#: keeps until then warns on any command in flight across two ticks. Both must
-#: land before Archiver issues its first media command; until then the stream
-#: holds nothing and neither can fire.
-UNDELIVERED_THRESHOLD_OWED: dict[str, str] = {MEDIA_GROUP: "CannObserv/replicator#362"}
 
-
-# --- the one group whose pending rule is an entry age (CannObserv/broker#78) ---
+# --- provisioner's entry-age pending rule (CannObserv/broker#78); media's is below ---
 #
 # provisioner keeps no dead-letter queue by its owner's choice: an entry it
 # cannot process stays pending, unacknowledged, and the alarm for it is this
@@ -562,6 +548,73 @@ up. An entry older than this has failed at least one reclaim after its text
 existed. A tick that lands mid-catch-up after an outage can see an old entry in
 flight; ``group-undelivered`` will already have fired for that outage."""
 
+
+# --- replicator.media: both thresholds sized from its deadline (broker#185) ---
+#
+# A media command runs for hours on one serial worker, so the shared five
+# minutes and the fetch handler's 320 s would fire on every command queued
+# behind a running one, and the two-tick rule on every command running across
+# two ticks. Both rules are sized from Replicator's per-command deadline
+# instead, from the three mirrors below. Archiver must not issue a media command
+# before these are deployed (CannObserv/archiver#662).
+
+REPLICATOR_MEDIA_MAX_SECONDS = 14_400.0
+"""Mirrors ``REPLICATOR_MEDIA_MAX_SECONDS`` (14,400, 4 h): one media command,
+claim to fact - fetch, encode and every write. At the deadline the command
+closes with a fact, so silence is a crash, never a slow job. Replicator's
+``docs/contracts/content-media-issuer-contract.md``, *Limits*, at ``24571db``
+(CannObserv/replicator#362, #374).
+
+**Movers, which no commit records:** ``REPLICATOR_MEDIA_MAX_SECONDS`` in
+``/etc/replicator/.env``."""
+
+REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS = 15_000.0
+"""Mirrors ``REPLICATOR_MEDIA_CLAIM_MIN_IDLE_MS`` (15,000,000, 4 h 10 m), the
+reclaim idle on ``replicator.media`` alone; Replicator refuses one that does not
+exceed the deadline. Counted from the entry's last delivery or claim -
+"``XAUTOCLAIM`` restarts an entry's idle clock when it claims it" (Replicator's
+``PollCadence``) - so it already covers the run a crash interrupts. Same
+contract, same commit.
+
+**Movers, which no commit records:** ``REPLICATOR_MEDIA_CLAIM_MIN_IDLE_MS`` in
+``/etc/replicator/.env``."""
+
+ARCHIVER_MEDIA_IN_FLIGHT = 2
+"""Archiver's throttle: at most this many media commands issued without a
+closing fact (CannObserv/archiver#662, slice B; an operator knob, default 2).
+One serial worker runs them, so the last waits for the rest: the head of the
+stream waits at most this many handlers, which at 2 is ``PollCadence``'s "two
+handler durations".
+
+**Movers, which no commit records:** Archiver's throttle knob, in
+``/etc/archiver/.env`` once slice B ships it; its name is not chosen yet.
+Raised, both thresholds below go stale-low and warn early; it is shared with
+``content.process``, where Processor pins it at 2."""
+
+MEDIA_UNDELIVERED_MARGIN_SECONDS = 3_600.0
+"""The owner's margin over the handlers' sum: "must exceed 8 h. I'd set 9 h"
+(CannObserv/replicator#362, implementer pre-flight, 2026-12-18). Not a mirror:
+no setting moves it."""
+
+MEDIA_WARN_UNDELIVERED_AGE_SECONDS = (
+    ARCHIVER_MEDIA_IN_FLIGHT * REPLICATOR_MEDIA_MAX_SECONDS + MEDIA_UNDELIVERED_MARGIN_SECONDS
+)
+"""``replicator.media``'s undelivered threshold, 9 h today: the commands in
+flight ahead of the head, each at the deadline, plus the owner's hour. A worker
+count above one only shortens the wait."""
+
+MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS = (
+    MEDIA_WARN_UNDELIVERED_AGE_SECONDS
+    + REPLICATOR_MEDIA_CLAIM_MIN_IDLE_SECONDS
+    + 2 * REPLICATOR_MEDIA_MAX_SECONDS
+)
+"""``replicator.media``'s entry-age threshold, 21 h 10 m today. Read off the id,
+so it starts at publish: the undelivered wait up to its own threshold, then the
+claim idle (from delivery, covering a crashed first run), then the handler in
+flight when that idle expires (the serial loop reclaims between commands), then
+the rerun. An entry older than this has failed a rerun or is held by a worker
+that is gone. Archiver's reaper horizon is a different number, sized by
+CannObserv/archiver#662 from the same mirrors."""
 
 # --- who owes each DLQ its triage (CannObserv/broker#1 Phase 5) ---
 #
@@ -761,10 +814,16 @@ class GroupCheck:
     warn_undelivered_age_seconds: float | None = None
     # Replaces the two-tick rule with an ENTRY age: how old, by its id, the
     # group's oldest pending entry may be. For a consumer that holds entries
-    # pending on purpose, with no dead-letter queue, where two ticks of pending
-    # is normal operation (CannObserv/broker#78). Idle time cannot be the
+    # pending in normal operation, where two ticks of pending is no fault:
+    # provisioner on purpose (CannObserv/broker#78), Replicator's media loop for
+    # a command's hours (CannObserv/broker#185). Idle time cannot be the
     # measure: every reclaim resets it, so it never grows on a stuck entry.
     warn_pending_entry_age_seconds: float | None = None
+    # The consumer acknowledges nothing it cannot process, and writes no
+    # dead-letter queue: what its entry-age finding says the reason is
+    # (provisioner, CannObserv/broker#78). Per group, not per stream: provisioner
+    # shares content.revisions with Archiver, whose `.dlq` it is.
+    keeps_no_dlq: bool = False
     # Absent before it has ever been seen is dormancy, not `group-missing`: a
     # group declared ahead of the consumer that creates it. Seen once, its
     # pending count rides the state file, and absence after that is the finding,
@@ -778,6 +837,8 @@ class GroupCheck:
         ):
             if value is not None and value <= 0:
                 raise ValueError(f"{self.name}'s {label} threshold must be positive, got {value}")
+        if self.keeps_no_dlq and self.warn_pending_entry_age_seconds is None:
+            raise ValueError(f"{self.name}'s keeps_no_dlq names an entry-age rule it lacks")
 
 
 @dataclass(frozen=True)
@@ -988,6 +1049,7 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
                 PROVISIONER_GROUP,
                 warn_undelivered_age_seconds=GROUP_WARN_UNDELIVERED_AGE_SECONDS,
                 warn_pending_entry_age_seconds=PROVISIONER_WARN_PENDING_ENTRY_AGE_SECONDS,
+                keeps_no_dlq=True,
                 dormant_until_seen=True,
             ),
         ),
@@ -1185,11 +1247,17 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
     # before archiver's first command (CannObserv/replicator#362), so a stream
     # archiver has written without it is the go-live order inverted.
     #
-    # No threshold yet: UNDELIVERED_THRESHOLD_OWED.
+    # Both thresholds sized from Replicator's deadline: MEDIA_WARN_* above.
     StreamCheck(
         CONTENT_MEDIA,
         never_trimmed=True,
-        groups=(GroupCheck(MEDIA_GROUP),),
+        groups=(
+            GroupCheck(
+                MEDIA_GROUP,
+                warn_undelivered_age_seconds=MEDIA_WARN_UNDELIVERED_AGE_SECONDS,
+                warn_pending_entry_age_seconds=MEDIA_WARN_PENDING_ENTRY_AGE_SECONDS,
+            ),
+        ),
     ),
 )
 
@@ -1988,8 +2056,9 @@ def evaluate_pending(
     non-zero across two consecutive ticks means the consumer is wedged or its
     database is down.
 
-    Every group but one with a ``warn_pending_entry_age_seconds``, which holds
-    entries pending on purpose and takes ``evaluate_pending_age`` instead.
+    Every group but those with a ``warn_pending_entry_age_seconds``, which hold
+    entries pending in normal operation and take ``evaluate_pending_age``
+    instead.
 
     The count is the group's ``pending`` field, which since CannObserv/broker#29
     comes out of the same ``XINFO GROUPS`` reply as its position rather than
@@ -2026,15 +2095,18 @@ def evaluate_pending_age(
     pending: int,
     now_ms: int,
 ) -> list[Finding]:
-    """The stuck-entry alarm for a consumer with no dead-letter queue
-    (CannObserv/broker#78).
+    """The stuck-entry alarm for a consumer that holds entries pending in
+    normal operation.
 
-    Its owner never acknowledges an entry it cannot process and asked for this
-    alarm in place of a DLQ. It also holds entries pending on purpose - one
-    whose text is not written yet - so pending above zero is normal, and the
-    two-tick rule would fire on it. What separates the two is how long ago the
-    entry was published, which its id records: past the longest legitimate
-    hold, it is stuck.
+    Two do. provisioner (CannObserv/broker#78) never acknowledges an entry it
+    cannot process, asked for this alarm in place of a DLQ, and holds one whose
+    text is not written yet on purpose. Replicator's media loop
+    (CannObserv/broker#185) holds a command pending for its hours of work, and
+    a crashed one until its reclaim. Either way pending above zero is normal,
+    and the two-tick rule would fire on it. What separates the two is how long
+    ago the entry was published, which its id records: past the longest
+    legitimate hold, it is stuck. The finding's reason follows the group's
+    ``keeps_no_dlq``.
 
     Not idle time, which is what an ``XPENDING`` age reads: the consumer
     re-claims a held entry every reclaim window, each claim resets idle, so a
@@ -2048,6 +2120,17 @@ def evaluate_pending_age(
     if age <= group.warn_pending_entry_age_seconds:
         return []
     noun = "time" if oldest.delivery_count == 1 else "times"
+    if group.keeps_no_dlq:
+        why = (
+            "Its consumer keeps no dead-letter queue, so an entry it cannot process stays "
+            "here: the reason is in that consumer's journal."
+        )
+    else:
+        why = (
+            "Older than a healthy loop's longest hold (a wait, a run, a reclaim and a "
+            "rerun): its worker keeps failing on it short of dead-lettering it, or is "
+            "gone with it held; the reason is in that consumer's journal."
+        )
     return [
         Finding(
             check="pending-age",
@@ -2055,8 +2138,7 @@ def evaluate_pending_age(
             message=f"oldest PENDING entry {oldest.entry_id} was published {age:.0f}s ago "
             f"(warn over {group.warn_pending_entry_age_seconds:.0f}s), delivered "
             f"{oldest.delivery_count} {noun}, held by {oldest.consumer}; {pending} pending. "
-            "Its consumer keeps no dead-letter queue, so an entry it cannot process stays "
-            "here: the reason is in that consumer's journal. Idle time cannot show this - "
+            f"{why} Idle time cannot show this - "
             'every reclaim resets it; see docs/BUS-HEALTH.md, "Pending age"',
         )
     ]

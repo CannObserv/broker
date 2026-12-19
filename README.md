@@ -143,10 +143,10 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   replicator's fifth worker pool `replicator.media` (not dormant:
   replicator#362's consumer runs before archiver#662 issues), never trimmed,
   no cap by contract, outcomes (`media_stored`, `media_failed`) on
-  `content.artifacts` under grants both already held. No undelivered threshold
-  yet, an accepted limit (`UNDELIVERED_THRESHOLD_OWED`): a media command runs
-  for hours, and replicator#362 owes the deadline it and the group's pending
-  rule are sized from. Grants live 2026-12-19T01:52:54Z.
+  `content.artifacts` under grants both already held. Grants live
+  2026-12-19T01:52:54Z. Its thresholds followed once replicator#362's 4 h
+  deadline reached Replicator's main: undelivered 9 h, and an entry age of
+  21 h 10 m in place of the two-tick rule.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home
