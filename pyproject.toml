@@ -11,7 +11,7 @@ dependencies = [
     # a row, a group and a grant: such a bump is a registration, never a ride-along.
     # From the co-pypi index alone ([tool.uv.sources], below); uv.lock holds each
     # file's sha256 (#144).
-    "co-core>=0.37.1,<0.38",
+    "co-core>=0.54.10,<0.55",
     "google-cloud-storage>=2,<4",
     "python-json-logger>=4.0.0,<5",
     "redis[hiredis]>=5",

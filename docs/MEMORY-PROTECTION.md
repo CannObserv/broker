@@ -65,11 +65,11 @@ Moved out of [STREAMS.md](STREAMS.md), whose rows say **No retention cap**, when
 it passed its context budget again (CannObserv/broker#114).
 
 **A row that says No retention cap is a fact about behaviour, not about
-grants** (CannObserv/broker#60). Nothing trims the nine `content.*` streams
+grants** (CannObserv/broker#60). Nothing trims the ten `content.*` streams
 or the headless-Watcher pair, `info.watch-events` and `info.watch-check`:
 no producer passes a `maxlen` (CannObserv/watcher#317, CannObserv/replicator#106;
 the processing pair has none by contract, CannObserv/broker#62, nor have
-`content.persist` and `content.capture`, CannObserv/broker#64, #114, nor a fact Watcher publishes,
+`content.persist`, `content.capture` and `content.media`, CannObserv/broker#64, #114, #185, nor a fact Watcher publishes,
 CannObserv/watcher#327, nor `info.watch-check`'s issuer, CannObserv/archiver#370) and archiver's
 trim allowlist is `info.changes` alone (CannObserv/archiver#239).
 `maxmemory` is their only bound, so the probe gives them no `XLEN` threshold -
