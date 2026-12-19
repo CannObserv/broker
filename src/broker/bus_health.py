@@ -495,7 +495,7 @@ CAPTURE_GROUP = group_name(CONTENT_CAPTURE, "replicator")
 MEDIA_GROUP = group_name(CONTENT_MEDIA, "replicator")
 
 
-# --- the one group whose pending rule is an entry age (CannObserv/broker#78) ---
+# --- provisioner's entry-age pending rule (CannObserv/broker#78); media's is below ---
 #
 # provisioner keeps no dead-letter queue by its owner's choice: an entry it
 # cannot process stays pending, unacknowledged, and the alarm for it is this
@@ -814,8 +814,9 @@ class GroupCheck:
     warn_undelivered_age_seconds: float | None = None
     # Replaces the two-tick rule with an ENTRY age: how old, by its id, the
     # group's oldest pending entry may be. For a consumer that holds entries
-    # pending on purpose, with no dead-letter queue, where two ticks of pending
-    # is normal operation (CannObserv/broker#78). Idle time cannot be the
+    # pending in normal operation, where two ticks of pending is no fault:
+    # provisioner on purpose (CannObserv/broker#78), Replicator's media loop for
+    # a command's hours (CannObserv/broker#185). Idle time cannot be the
     # measure: every reclaim resets it, so it never grows on a stuck entry.
     warn_pending_entry_age_seconds: float | None = None
     # The consumer acknowledges nothing it cannot process, and writes no
