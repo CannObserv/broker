@@ -910,22 +910,11 @@ def test_the_fetch_handler_threshold_moves_with_its_ceiling() -> None:
     the source: the threshold's assignment, evaluated with a moved ceiling, and
     each fetch-handler row passing the constant by name.
     """
-    tree = ast.parse(Path(bus_health.__file__).read_text())
-    (assigned,) = [
-        node.value
-        for node in tree.body
-        if isinstance(node, ast.Assign)
-        and any(
-            isinstance(t, ast.Name) and t.id == "FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS"
-            for t in node.targets
-        )
-    ]
-    # Safe to eval: one expression from this repo's own module, its names supplied.
-    moved = eval(
-        compile(ast.Expression(assigned), "bus_health.py", "eval"),
-        {"FETCH_HANDLER_CEILING_SECONDS": 200.0},
+    moved = _evaluated(
+        "FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS", {"FETCH_HANDLER_CEILING_SECONDS": 200.0}
     )
     assert moved == 400.0
+    tree = ast.parse(Path(bus_health.__file__).read_text())
 
     by_constant = ("FETCH_GROUP", "CAPTURE_GROUP")
     assert {getattr(bus_health, k) for k in by_constant} == _ON_THE_FETCH_HANDLER
