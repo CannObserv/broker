@@ -591,8 +591,10 @@ One serial worker runs them, so the last waits for the rest: the head of the
 stream waits at most this many handlers, which at 2 is ``PollCadence``'s "two
 handler durations".
 
-**Movers, which no commit records:** Archiver's throttle knob, in
-``/etc/archiver/.env`` once slice B ships it; its name is not chosen yet.
+**Movers, which no commit records:** ``ARCHIVER_MEDIA_MAX_IN_FLIGHT``,
+default 2, slice B's (named on archiver#662, 2026-12-19T07:01:09Z), set in
+Archiver's ``deploy/archiver.service`` or ``/etc/archiver/.env`` [stated,
+unconfirmed: archiver#662 places only the issuance flags, in the unit].
 Raised, both thresholds below go stale-low and warn early. Counted for
 ``content.media`` alone: the throttle is per stream (the cli ruling,
 CannObserv/archiver#662, issuecomment-7862538710), and ``content.process`` has
@@ -620,8 +622,9 @@ so it starts at publish: the undelivered wait up to its own threshold, then the
 claim idle (from delivery, covering a crashed first run), then the handler in
 flight when that idle expires (the serial loop reclaims between commands), then
 the rerun. An entry older than this has failed a rerun or is held by a worker
-that is gone. Archiver's reaper horizon is a different number, sized by
-CannObserv/archiver#662 from the same mirrors."""
+that is gone. Archiver's reaper horizon is a different number:
+``ARCHIVER_MEDIA_REAP_HORIZON``, 24 h (archiver#662), past this, so the warning
+comes before Archiver abandons the command."""
 
 
 # --- processor.process: both thresholds sized from Processor's loop (#185 PR B) ---
@@ -695,9 +698,11 @@ operator knob, default 2). Per stream, by the cli ruling (archiver#662,
 issuecomment-7862538710), and pinned at 2 by Processor's own bound on Watcher's
 1,800 s wait (CannObserv/processor#197).
 
-**Movers, which no commit records:** Archiver's ``content.process`` throttle
-knob, in ``/etc/archiver/.env`` once slice C ships it; its name is not chosen
-yet. Raised, both thresholds below go stale-low and warn early."""
+**Movers, which no commit records:** ``ARCHIVER_PROCESSING_MAX_IN_FLIGHT``,
+default 2, slice C's (named on archiver#662, 2026-12-19T07:01:09Z), set in
+Archiver's ``deploy/archiver.service`` or ``/etc/archiver/.env`` [stated,
+unconfirmed, as the media knob]. Raised, both thresholds below go stale-low and
+warn early."""
 
 PROCESS_HANDLER_CEILING_SECONDS = (
     max(

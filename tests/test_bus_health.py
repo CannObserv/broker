@@ -844,13 +844,16 @@ def test_the_process_thresholds_move_with_their_mirrors() -> None:
 def test_each_archiver_throttle_mirror_names_its_own_stream() -> None:
     """Per stream since the cli ruling (CannObserv/archiver#662,
     issuecomment-7862538710): neither docstring calls the knob shared."""
-    for name, stream in (
-        ("ARCHIVER_MEDIA_IN_FLIGHT", "content.media"),
-        ("ARCHIVER_PROCESS_IN_FLIGHT", "content.process"),
+    for name, stream, knob in (
+        ("ARCHIVER_MEDIA_IN_FLIGHT", "content.media", "ARCHIVER_MEDIA_MAX_IN_FLIGHT"),
+        ("ARCHIVER_PROCESS_IN_FLIGHT", "content.process", "ARCHIVER_PROCESSING_MAX_IN_FLIGHT"),
     ):
         doc = _constant_docstring(name)
         assert stream in doc, name
         assert "shared" not in doc, name
+        # Named by Archiver on archiver#662 at 2026-12-19T07:01:09Z.
+        assert f"``{knob}``" in doc, name
+        assert "not chosen" not in doc, name
 
 
 def test_the_processing_pairs_queues_are_owed_to_their_consumers() -> None:
