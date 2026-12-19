@@ -125,21 +125,21 @@ two of those - the handler in flight, then one reclaim (replicator's
 the same handler, took five minutes until CannObserv/broker#117 gave it the
 same 320 s; the rule moves neither replicate nor persist, whose handlers are
 measured above.
-**`replicator.media` (CannObserv/broker#185) has no threshold yet, an accepted
-limit.** A media command runs for hours, so neither five minutes nor the fetch
-handler's 320 s fits: either would fire on every command queued behind a
-running one. Its threshold is two media handlers, `PollCadence`'s bound again,
-and the handler's ceiling is the per-command deadline
-CannObserv/replicator#362 sets. The same deadline sizes the entry-age pending
-rule the group needs instead of the two-tick one, which warns on any command
-still running across two ticks. Both land before CannObserv/archiver#662
-issues the first command; until then the stream holds nothing and neither can
-fire. Their movers, once mirrored: the deadline, the media worker count, the
-media claim idle, and Archiver's in-flight throttle.
+**`replicator.media` (CannObserv/broker#185) takes 9 h.** A media command runs
+for hours, so neither five minutes nor the fetch handler's 320 s fits: either
+would fire on every command queued behind a running one. One serial worker
+runs Archiver's commands in flight, at most two (CannObserv/archiver#662's
+throttle), so the head waits at most two media handlers - `PollCadence`'s
+bound again - each at Replicator's 4 h per-command deadline
+(CannObserv/replicator#362), plus the hour Replicator suggested:
+`MEDIA_WARN_UNDELIVERED_AGE_SECONDS`, derived from mirrors that name their
+movers - the deadline and Archiver's throttle. More media workers only shorten
+it. The same mirrors size the entry-age pending rule the group takes instead
+of the two-tick one ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*). Both had
+to be deployed before Archiver's first media command.
 `test_every_probed_group_carries_an_undelivered_threshold` fails if a
-fourteenth group arrives without one, and holds the groups without one equal to
-`UNDELIVERED_THRESHOLD_OWED`, so the exception cannot widen or outlive its
-threshold. `StreamCheck` refuses the other direction - a threshold on a row
+fourteenth group arrives without one; it held `replicator.media` as a named,
+equality-pinned exception until these landed. `StreamCheck` refuses the other direction - a threshold on a row
 with no group - at import.
 
 **What no duration sizes: a consumer alive and not reading**, since a reader

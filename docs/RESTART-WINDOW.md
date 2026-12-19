@@ -324,7 +324,8 @@ output - `replicator.fetch`, `watcher.blobs`, `archiver.revisions`,
 (`replicator.media` once it ships, #185). The exceptions are
 `provisioner.revisions`, whose consumer holds entries on purpose: judge it by pending age, not pending
 count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*); and `replicator.media`,
-where a command in flight runs for hours and stays pending throughout (#185).
+where a command in flight runs for hours and stays pending throughout: judge it
+by pending age too (#185).
 
 How each participant came back on 2026-10-13, and how long each can wait:
 [NETWORK-PATHS.md](NETWORK-PATHS.md#through-a-broker-outage).
