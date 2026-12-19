@@ -240,16 +240,10 @@ finding says so, where provisioner's says it keeps no dead-letter queue
 (`GroupCheck.keeps_no_dlq`).
 
 `processor.process` (CannObserv/broker#185 PR B) takes it for Archiver's
-backfill: two requests in flight on Processor's one serial consumer, and a
-strike pending until a reclaim walk reruns it, so pending sits above zero for
-hours with nothing wrong. Its threshold, `PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS`,
-7,560 s today, counts from publish: the undelivered wait (1,980 s), then two
-reruns, each the claim idle (600 s, from delivery), one walk interval (60 s) and
-the same wait again, then the last 300 s run. Older than that, the entry has
-outlived its attempts without a dead-letter: a transient escape looping on a
-broker or store fault, or a worker gone with it held. A Processor restart resets
-its in-memory strike count, so a poison command restarted mid-run can also pass
-it; that is worth seeing, and the threshold is not widened for it.
+backfill: two requests in flight on one serial consumer, a strike pending until
+a reclaim walk reruns it. `PROCESS_WARN_PENDING_ENTRY_AGE_SECONDS`, 7,560 s
+today, is three attempts' waits, reclaims and runs; its docstring has the sum,
+and why a restart mid-poison-run may pass it.
 
 Read from `XINFO STREAM <stream> FULL`, which lists each group's pending
 entries oldest first, ten at most, inside `brokeradmin`'s `+xinfo` - no new
