@@ -471,8 +471,9 @@ PROCESS_GROUP = group_name(CONTENT_PROCESS, "processor")
 DERIVED_GROUP = group_name(CONTENT_DERIVED, "watcher")
 # The facts' second consumer (CannObserv/broker#185 PR B): Archiver's slice C
 # (CannObserv/archiver#662) reads Processor's outcomes for the processing
-# requests it issues. Created by its consumer at slice C's deploy, from `$`
-# [pending Archiver's confirmation on archiver#662], so dormant until seen.
+# requests it issues. Created by its consumer at slice C's deploy, from `$`,
+# before ARCHIVER_PROCESSING_ISSUANCE can be on, so no fact predates it
+# (archiver#662, issuecomment-7863275630; C's PR confirms). Dormant until seen.
 ARCHIVER_DERIVED_GROUP = group_name(CONTENT_DERIVED, "archiver")
 # The persist command (CannObserv/broker#64, the cannobserv#493 contract):
 # Replicator's third worker pool, declared ahead of the loop it names
@@ -593,8 +594,9 @@ handler durations".
 
 **Movers, which no commit records:** ``ARCHIVER_MEDIA_MAX_IN_FLIGHT``,
 default 2, slice B's (named on archiver#662, 2026-12-19T07:01:09Z), set in
-Archiver's ``deploy/archiver.service`` or ``/etc/archiver/.env`` [stated,
-unconfirmed: archiver#662 places only the issuance flags, in the unit].
+Archiver's ``deploy/archiver.service`` only, so a move is a commit and a deploy
+(archiver#662, issuecomment-7863275630). ``/etc/archiver/.env`` overrides the
+unit if it sets the name; the operator is asked to confirm it does not.
 Raised, both thresholds below go stale-low and warn early. Counted for
 ``content.media`` alone: the throttle is per stream (the cli ruling,
 CannObserv/archiver#662, issuecomment-7862538710), and ``content.process`` has
@@ -700,9 +702,8 @@ issuecomment-7862538710), and pinned at 2 by Processor's own bound on Watcher's
 
 **Movers, which no commit records:** ``ARCHIVER_PROCESSING_MAX_IN_FLIGHT``,
 default 2, slice C's (named on archiver#662, 2026-12-19T07:01:09Z), set in
-Archiver's ``deploy/archiver.service`` or ``/etc/archiver/.env`` [stated,
-unconfirmed, as the media knob]. Raised, both thresholds below go stale-low and
-warn early."""
+the unit only, as the media knob, with the same env-file caveat. Raised, both
+thresholds below go stale-low and warn early."""
 
 PROCESS_HANDLER_CEILING_SECONDS = (
     max(
