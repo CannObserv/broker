@@ -63,8 +63,8 @@ service lines of `/etc/valkey/broker-acl-passwords`, sorted, as
 own plaintext, and they are what re-admits it. The reasoning is in
 `src/broker/backup.py`'s docstring. What an operator needs:
 
-- **The node users never ship.** A rebuild mints `acladmin`, `brokeradmin` and
-  `default` fresh and appends them (step 2).
+- **The node users never ship.** A rebuild mints `acladmin`, `brokeradmin`,
+  `patching` and `default` fresh and appends them (step 2).
 - **A plaintext line fails the run, commented or not.** The error names a line,
   never a value, and says the snapshot already shipped. The `backup` finding
   reports it.
@@ -77,12 +77,14 @@ own plaintext, and they are what re-admits it. The reasoning is in
   30-day rule never reaches it. `--list` and `--latest` never offer one.
 
 **Why the file, and not `BGSAVE` or `valkey-cli --rdb`.** Both would need a
-grant on the broker and both fork the server; the file needs neither, is
+grant for this job and both fork the server; the file needs neither, is
 consistent by construction (the server renames a complete temp file into
 place, and a copy holding the old inode reads it to the end), and its freshness
 is bounded by the `save` points and reported by the probe when they stop. If
 the RPO ever needs tightening, `valkey-cli --rdb` under a user holding
-`+sync +replconf` is the upgrade path; nothing else changes.
+`+sync +replconf` is the upgrade path; nothing else changes. A patch run does
+`BGSAVE` first, so its recovery point is fresh: as `patching`, a login of its
+own (CannObserv/broker#220). This job still holds none.
 
 **Why create-only.** Overwriting an object needs `storage.objects.delete`, and
 the identity does not hold it, so the history is append-only at IAM: a node
@@ -167,8 +169,8 @@ anywhere.
 install mints and which authenticates nobody; `default`'s password, which is the
 digest of a value nobody kept; and the node credentials in
 `/etc/credstore.encrypted/`, which are encrypted to the old node's host key and
-could not be decrypted here. A rebuild mints `acladmin` and `brokeradmin` fresh
-and a new tombstone digest for `default` -
+could not be decrypted here. A rebuild mints `acladmin`, `brokeradmin` and
+`patching` fresh and a new tombstone digest for `default` -
 [NODE-CREDENTIALS.md](NODE-CREDENTIALS.md) - because nothing off the node authenticates as any of them.
 
 Plus the tailnet: services connect to `broker` by name, so the new node

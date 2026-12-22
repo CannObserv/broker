@@ -23,6 +23,7 @@ import contextlib
 import fnmatch
 import re
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -2010,6 +2011,68 @@ def test_the_operator_runs_the_window_and_holds_no_destructive_command(users) ->
     assert not held, f"acladmin holds destructive grants: {held}"
 
 
+# --- the patch run's save (broker#220) ---
+
+#: What patching-hosts' ``recovery-point.sh`` sends as the knob's datastore user
+#: before it starts the backup (``bgsave_wait``): LASTSAVE, BGSAVE, then INFO
+#: persistence until the save ends. PING is the login check after a mint or a
+#: rotation, the one command that proves the credential without a save.
+PATCHING_COMMANDS = {"+ping", "+info", "+bgsave", "+lastsave"}
+
+
+def test_the_patching_user_can_save_and_nothing_else(users) -> None:
+    """An unattended run logs in as it, so it is the save alone: no key, no
+    channel, no selector, and none of ``acladmin``'s ``+acl``. Not ``+save``
+    either: the reboot chain sends SAVE as this user only where a stop would not
+    persist the store, and ``appendonly yes`` does."""
+    assert "on" in users["patching"] and "resetchannels" in users["patching"]
+    root, selectors = split_rules(users["patching"])
+    assert granted_commands(users["patching"]) == PATCHING_COMMANDS
+    assert not root_key_patterns(users["patching"]) and not selectors
+
+
+def test_the_patching_user_takes_a_save_as_the_skill_does(fresh_acl_broker) -> None:
+    """On the wire, in ``bgsave_wait``'s order, and refused what it must not
+    reach. ``ACL LOG`` holds the refusals alone, so the save itself adds no
+    entry on the node."""
+    # ``driver_info=None``: the skill's client is ``valkey-cli``, which sends no
+    # CLIENT SETINFO, and redis-py's would log two denials.
+    client = redis_pkg.Redis(
+        host="127.0.0.1",
+        port=fresh_acl_broker.port,
+        username="patching",
+        password=PASSWORD,
+        driver_info=None,
+        decode_responses=True,
+    )
+    admin = fresh_acl_broker("acladmin")
+    assert client.ping()
+    before = client.lastsave()
+    # LASTSAVE counts whole seconds; the skill waits for it to move past the first.
+    time.sleep(1.1)
+    assert client.bgsave()
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        info = client.info("persistence")
+        if not info["rdb_bgsave_in_progress"] and client.lastsave() > before:
+            break
+        time.sleep(0.1)
+    assert info["rdb_last_bgsave_status"] == "ok" and client.lastsave() > before
+    assert not admin.acl_log(), "the save was denied something"
+    for refused in (
+        ("SAVE",),
+        ("BGREWRITEAOF",),
+        ("CONFIG", "GET", "requirepass"),
+        ("ACL", "LOG"),
+        ("SCAN", "0"),
+        ("XLEN", "content.fetch"),
+        ("SHUTDOWN", "NOSAVE"),
+    ):
+        with pytest.raises(redis_pkg.exceptions.NoPermissionError):
+            client.execute_command(*refused)
+    client.close()
+
+
 # --- ACL LOG's other half: denials that are not faults (broker#48) ---
 
 NOT_A_FAULT_TITLE = "# DENIALS THAT ARE NOT FAULTS"
@@ -3052,7 +3115,8 @@ def test_the_tracked_acl_declares_no_ci_identity(users) -> None:
 SETINFO_SENDERS = ("acladmin", "archiver", "processor", "replicator", "watcher")
 #: Built with ``driver_info=None``: ``probe_client`` (#102) and provisioner's
 #: client, read off its source. A grant either would never use.
-SETINFO_SILENT = ("brokeradmin", "provisioner")
+#: ``patching``'s is ``valkey-cli`` alone, which sends none.
+SETINFO_SILENT = ("brokeradmin", "patching", "provisioner")
 
 
 def test_every_client_that_sends_client_setinfo_is_granted_it(users) -> None:
@@ -3061,7 +3125,8 @@ def test_every_client_that_sends_client_setinfo_is_granted_it(users) -> None:
     could only arrive with the engine (CannObserv/broker#85). Missing, redis-py
     swallows the error and each connect logs two denials; ``replicator`` is
     denied ``CLIENT LIST`` and reads its own ``lib-name`` nowhere else."""
-    assert set(SETINFO_SENDERS) | set(SETINFO_SILENT) == {*SERVICE_USERS, "acladmin", "brokeradmin"}
+    node_users = {user for user in backup.NODE_USERS if user != "default"}
+    assert set(SETINFO_SENDERS) | set(SETINFO_SILENT) == {*SERVICE_USERS, *node_users}
     for user in SETINFO_SENDERS:
         root, _ = split_rules(users[user])
         assert "+client|setinfo" in root, f"{user} sends CLIENT SETINFO and is not granted it"

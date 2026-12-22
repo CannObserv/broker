@@ -1,16 +1,17 @@
-# Node credentials - `acladmin` and `brokeradmin`
+# Node credentials - `acladmin`, `brokeradmin` and `patching`
 
-The two users something on this node authenticates as: the operator (and the
-deploy tests), and the probe. Since CannObserv/broker#52 neither password exists
-in plaintext at rest. Each is a `systemd-creds` credential in
-`/etc/credstore.encrypted/` (`0700 root`), named `broker-<user>` and encrypted
+The three users something on this node authenticates as: the operator (and the
+deploy tests), the probe, and the patch run's save (CannObserv/broker#220).
+Since CannObserv/broker#52 no such password exists in plaintext at rest. Each is
+a `systemd-creds` credential in `/etc/credstore.encrypted/` (`0700 root`), named `broker-<user>` and encrypted
 with the host key `/var/lib/systemd/credential.secret` (created on first use;
 this VM has no TPM). The passwords file carries each one's digest, for the
 render. Root decrypts on demand - `cred`, under *Loading the helpers* below - with
 no prompt; the probe's unit decrypts `broker-brokeradmin` into its own
-`$CREDENTIALS_DIRECTORY` for each tick.
+`$CREDENTIALS_DIRECTORY` for each tick, and the patching-hosts skill decrypts
+`broker-patching`, the key file its knob names, for each command it sends.
 
-**What that buys, and what it does not.** Root on this node can decrypt either,
+**What that buys, and what it does not.** Root on this node can decrypt any,
 and so can `exedev`, which has passwordless sudo; nothing on this node could
 change that without taking sudo away. What it removes is the plaintext in a file
 - the thing that gets copied, grepped, backed up or read into an agent's
@@ -23,7 +24,7 @@ read on its decrypted copy, in RAM, never on disk. Since #121 that is
 account's process can read it for that second ([deploy/broker-bus-health.service](../deploy/broker-bus-health.service)).
 
 **Rotate one** - on exposure, not on a schedule. Run it as a script (`bash
-rotate.sh`); it defines its own helpers, and refuses any `u` but the two users
+rotate.sh`); it defines its own helpers, and refuses any `u` but these users
 before its first write. It is not where `cred`/`rcli` load from: that is
 *Loading the helpers*, below. It adds before it retires, as #46's
 rotation did, and checks each write before the next, so a failure at any step
@@ -33,7 +34,7 @@ restart. Nothing puts the value on a command line (CannObserv/broker#47):
 
 ```bash
 set -euo pipefail
-u=acladmin                                 # or brokeradmin
+u=acladmin                                 # or brokeradmin, or patching
 cred() { sudo -n systemd-creds decrypt --name="broker-$1" "/etc/credstore.encrypted/broker-$1" -; }
 # Refuses rather than connecting with an empty password: a failed decrypt would
 # otherwise be a WRONGPASS naming the user in ACL LOG, the evidence log.
@@ -44,7 +45,7 @@ digest() { printf %s "$1" | sha256sum | cut -d' ' -f1; }
 mint() { (set +o pipefail; LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40); }
 # The target, checked here rather than beside u=: an extraction from cred() never
 # ran that line, and eval'd, this exit ends the caller's shell (broker#132).
-case "${u:-}" in acladmin|brokeradmin) ;; *) echo "rotate: set u to acladmin or brokeradmin" >&2; exit 1 ;; esac
+case "${u:-}" in acladmin|brokeradmin|patching) ;; *) echo "rotate: set u to acladmin, brokeradmin or patching" >&2; exit 1 ;; esac
 C=/etc/credstore.encrypted/broker-$u
 OLDH="$(digest "$(cred "$u")")"
 NEW="$(mint)"; [ "${#NEW}" -eq 40 ] || { echo "minted ${#NEW} chars, want 40"; exit 1; }
@@ -76,35 +77,54 @@ sudo rm "$C.old"
 ```
 
 For `brokeradmin` the next tick simply authenticates with the new credential
-(`systemctl start broker-bus-health.service` to see it now). Between 1 and 4 the
-live suite is red by design - `test_every_tracked_user_still_carries_a_password`
+(`systemctl start broker-bus-health.service` to see it now). For `patching`,
+`rcli patching PING` is the check: it proves the login and saves nothing.
+Between 1 and 4 the live suite is red by design - `test_every_tracked_user_still_carries_a_password`
 counts two against one - and after 4 it holds all three places to each other:
 `test_each_node_credential_authenticates_its_user` and
 `test_the_nodes_passwords_file_renders_the_credentials_that_are_live`.
 
-**On a new or rebuilt node, mint rather than restore.** No copy of either
-password exists off the node, and none needs to: nothing off the node
-authenticates as either user, and a rebuilt node has a new host key that could
+**On a new or rebuilt node, mint rather than restore.** No copy of these
+passwords exists off the node, and none needs to: nothing off the node
+authenticates as these users, and a rebuilt node has a new host key that could
 not decrypt the old credential anyway (RECOVERY.md). Run this **after** the
 passwords file exists - on a rebuild, `restore --digests` from the bucket
 (RECOVERY.md step 2, broker#72); on a new cluster, [ACL-CUTOVER.md](ACL-CUTOVER.md)
 step 1's `install`, which truncates it - and before the first render. It
 appends, so neither source may carry these lines already; the backup never
-ships them:
+ships them. It refuses a credential that exists: rotate that one instead.
 
 ```bash
 set -euo pipefail
 mint() { (set +o pipefail; LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40); }
 sudo install -d -m 0700 -o root -g root /etc/credstore.encrypted
-for u in acladmin brokeradmin; do
+for u in acladmin brokeradmin patching; do
+    C=/etc/credstore.encrypted/broker-$u
+    if sudo test -e "$C"; then echo "mint: $C exists" >&2; exit 1; fi
     NEW="$(mint)"; [ "${#NEW}" -eq 40 ] || { echo "minted ${#NEW} chars, want 40"; exit 1; }
-    printf %s "$NEW" | sudo systemd-creds encrypt --name="broker-$u" - "/etc/credstore.encrypted/broker-$u"
-    sudo chmod 0400 "/etc/credstore.encrypted/broker-$u"
+    printf %s "$NEW" | sudo systemd-creds encrypt --name="broker-$u" - "$C"
+    sudo chmod 0400 "$C"
     echo "__${u^^}_PW_SHA256__=$(printf %s "$NEW" | sha256sum | cut -d' ' -f1)" \
         | sudo tee -a /etc/valkey/broker-acl-passwords >/dev/null
     unset NEW
 done
 ```
+
+**A new node user on a running node** (`patching` was the first,
+CannObserv/broker#220): that block with the new name alone in `for u in`, then
+its tracked rules live, then the login checked with a command it holds:
+
+```bash
+u=patching
+D="$(sudo sed -n "s/^__${u^^}_PW_SHA256__=//p" /etc/valkey/broker-acl-passwords)"
+[ "${#D}" -eq 64 ] && rcli acladmin ACL SETUSER "$u" on "#$D" resetchannels +ping +info +bgsave +lastsave
+rcli acladmin ACL SAVE
+rcli "$u" PING                             # -> PONG
+```
+
+The user joins `NODE_USERS` in `src/broker/backup.py` in the same change. Until
+that is deployed, each hourly run ships the new digest as a service's, so deploy
+as soon as it merges.
 
 ## `requirepass` belongs to no user
 

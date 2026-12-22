@@ -93,7 +93,7 @@ def _hex(seed: str) -> str:
     return hashlib.sha256(seed.encode()).hexdigest()
 
 
-# The node's passwords file as broker#52 left it: a digest per user, the three
+# The node's passwords file as broker#52 left it: a digest per user, the
 # node users among them, and the prose an operator leaves behind.
 PASSWORDS = f"""\
 # rotated 2026-09-23 (archiver#251)
@@ -105,6 +105,7 @@ __PROCESSOR_PW_SHA256__={_hex("processor")}
 __DEFAULT_PW_SHA256__={_hex("default")}
 __ACLADMIN_PW_SHA256__={_hex("acladmin")}
 __BROKERADMIN_PW_SHA256__={_hex("brokeradmin")}
+__PATCHING_PW_SHA256__={_hex("patching")}
 """
 
 # What ships: the service lines alone, sorted.
@@ -472,7 +473,7 @@ def test_run_backup_refuses_to_upload_a_corrupt_snapshot(client, bucket, tmp_pat
 
 def test_project_digests_ships_every_service_line_sorted_and_nothing_else() -> None:
     """The object is what a rebuild consumes and no more: prose, blank lines and
-    the three node users stay on the node. Sorted, so an unchanged file is an
+    the node users stay on the node. Sorted, so an unchanged file is an
     unchanged object and the hourly run is a 412 rather than a new copy."""
     assert project_digests(PASSWORDS) == SHIPPED
 

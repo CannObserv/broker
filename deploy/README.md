@@ -134,7 +134,7 @@ cohort-wide restart is an ACL nobody will dare tighten, which is the whole
 reason the grants are in a separate `aclfile` rather than in `redis.conf`:
 
 ```bash
-# $1 is the ACL user - acladmin, or the probe's brokeradmin. Each password is a
+# $1 is the ACL user - acladmin, the probe's brokeradmin or patching. Each is a
 # systemd-creds credential encrypted to this node, decrypted by root on demand
 # with no prompt (broker#52). It reaches valkey-cli's ENVIRONMENT and never its
 # argv - CannObserv/broker#47, and the reason no line here says `-u`.
@@ -233,9 +233,9 @@ sudo grep -c '^__<USER>_PW_SHA256__=<new-sha256>$' \
     /etc/valkey/broker-acl-passwords     # -> 1; sed says nothing when no line matched
 ```
 
-The two **node** users - `acladmin`, `brokeradmin` - have a digest line too
-since broker#52, and one more place their password lives: the encrypted
-credential `rcli` and the probe authenticate from. Rotating one is four checked steps,
+The three **node** users - `acladmin`, `brokeradmin` and `patching` (broker#220) -
+have a digest line too, and one more place their password lives: the encrypted
+credential `rcli`, the probe and a patch run authenticate from. Rotating one is four checked steps,
 [docs/NODE-CREDENTIALS.md](../docs/NODE-CREDENTIALS.md). `default`'s
 line is the digest of a value nobody kept, and there is nothing to rotate.
 
@@ -343,7 +343,7 @@ sudo grep -c '^requirepass [A-Za-z0-9]\{40\}$' /etc/valkey/valkey.conf   # -> 1
 # On a rebuild, the passwords file comes first, from the bucket: docs/RECOVERY.md
 # step 2 (`restore --digests`, broker#72). It refuses a file that exists, and the
 # mint below appends, so the mint must not run before it.
-# The two node credentials, minted into systemd's store, and their digest lines
+# The node credentials, minted into systemd's store, and their digest lines
 # in the passwords file - before the ACL render: docs/NODE-CREDENTIALS.md,
 # "On a new or rebuilt node". /etc/broker/.env's BROKER_REDIS_URL names the user alone.
 

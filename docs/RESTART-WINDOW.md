@@ -19,9 +19,9 @@ The cutover's own steps - the passwords, the dry run, steps 2 to 4 and the
 >
 > ```bash
 > # $1 is the ACL user: acladmin, or brokeradmin (the probe's, INFO/SCAN/EXISTS/
-> # XINFO/XRANGE only). Each password is a systemd-creds credential encrypted to
-> # this node, decrypted by root on demand - no prompt, and no plaintext at rest
-> # (CannObserv/broker#52). It reaches valkey-cli's ENVIRONMENT and never its
+> # XINFO/XRANGE only), or patching (a patch run's BGSAVE). Each password is a
+> # systemd-creds credential encrypted to this node, decrypted by root on
+> # demand - no prompt, and no plaintext at rest (CannObserv/broker#52). It reaches valkey-cli's ENVIRONMENT and never its
 > # argv - CannObserv/broker#47, and the reason no line here says `-u`.
 > cred() { sudo -n systemd-creds decrypt --name="broker-$1" "/etc/credstore.encrypted/broker-$1" -; }
 > # Refuses rather than connecting with an empty password: a failed decrypt would

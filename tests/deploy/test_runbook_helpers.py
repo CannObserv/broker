@@ -10,7 +10,7 @@ caller's shell with ``$u`` empty: ACL user ``""`` created and saved, two
 
 Two changes, each pinned here:
 
-- **The guard.** The rotation refuses any ``u`` but the two node users, after
+- **The guard.** The rotation refuses any ``u`` but the minted node users, after
   the helpers and before ``C=``: a check beside ``u=`` is skipped by the same
   extraction. The rehearsal replays the over-wide range under a ``sudo`` and a
   ``valkey-cli`` that only record their argv, so no Redis and no root is touched.
@@ -32,12 +32,20 @@ from pathlib import Path
 
 import pytest
 
+from src.broker import backup
+
+#: The node users with an encrypted credential: every one a rebuild mints but
+#: ``default``, whose password nobody holds. Read off the backup's list, which
+#: ``test_the_backup_withholds_exactly_the_users_a_rebuild_mints`` holds to the
+#: credentials themselves.
+MINTED = tuple(user for user in backup.NODE_USERS if user != "default")
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NODE_CREDENTIALS = REPO_ROOT / "docs" / "NODE-CREDENTIALS.md"
 
 BEGIN = "# broker-helpers: begin"
 END = "# broker-helpers: end"
-GUARD = 'case "${u:-}" in acladmin|brokeradmin)'
+GUARD = f'case "${{u:-}}" in {"|".join(MINTED)})'
 
 #: Every file carrying the helpers, and how many copies: a new copy turns
 #: ``test_every_copy_is_known`` red until it is held to the canonical one.
@@ -195,7 +203,8 @@ class TestTheRehearsal:
         writes = _WRITE.findall(log.read_text())
         assert not writes, f"u={u!r}: the range reached {writes}\n{log.read_text()}"
         assert ran.returncode != 0, "the guard exits, ending the caller's shell"
-        assert "acladmin or brokeradmin" in ran.stderr
+        assert ran.stderr.startswith("rotate: set u to ")
+        assert all(user in ran.stderr for user in MINTED), ran.stderr
 
     def test_with_u_set_it_still_adds_before_it_retires(self, stubs, tmp_path) -> None:
         """The positive control: run as documented, ``bash rotate.sh``, the guard
@@ -244,6 +253,33 @@ class TestTheGuard:
         first_c = next(i for i, line in code if line.startswith("C="))
         first_write = next(i for i, line in code if _WRITE_SOURCE.search(line))
         assert guard < first_c < first_write
+
+
+class TestTheMint:
+    """The rebuild's mint covers every node credential, and overwrites none."""
+
+    @staticmethod
+    def _mint() -> str:
+        (block,) = [b for b in _fenced_blocks(_text()) if re.search(r"^for u in ", b, re.M)]
+        return block
+
+    def test_it_mints_every_node_user(self) -> None:
+        (users,) = re.findall(r"^for u in ([a-z ]+); do$", self._mint(), re.M)
+        assert tuple(users.split()) == MINTED
+
+    def test_it_refuses_a_credential_that_exists(self, stubs, tmp_path) -> None:
+        """Run on a live node it would replace the operator's credential with one
+        the broker does not know (CannObserv/broker#220): the stub ``sudo`` says
+        every ``test -e`` is true, so the first user must end the script."""
+        env, log = stubs
+        script = tmp_path / "mint.sh"
+        script.write_text(self._mint())
+        ran = subprocess.run(
+            ["bash", str(script)], env=env, stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, timeout=60,
+        )  # fmt: skip
+        assert ran.returncode != 0 and "exists" in ran.stderr
+        assert "systemd-creds encrypt" not in log.read_text()
 
 
 class TestTheLoadingPath:

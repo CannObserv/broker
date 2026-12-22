@@ -34,7 +34,7 @@ imported by any service; the services reach the broker over the network, by URL.
 | [`docs/RESTART-WINDOW.md`](docs/RESTART-WINDOW.md) | The cohort restart window: the identities and the steps as run; its first window in [`docs/archive/RESTART-WINDOW-HISTORY.md`](docs/archive/RESTART-WINDOW-HISTORY.md) |
 | [`docs/INCIDENT-2026-09-10.md`](docs/INCIDENT-2026-09-10.md) | What `databases 1` did to db0, and why `BGREWRITEAOF` comes before it |
 | [`docs/ACL-CUTOVER.md`](docs/ACL-CUTOVER.md) | The per-service credential cutover around that window: the passwords, the dry run, each service onto its own user, retiring `default`, the `nopass` trap, and why `CONFIG GET requirepass` reports a value that does not authenticate (broker#46) |
-| [`docs/NODE-CREDENTIALS.md`](docs/NODE-CREDENTIALS.md) | `acladmin` and `brokeradmin` as encrypted credentials: minting, rotating, what that does not protect; `requirepass` belonging to no user; `default`'s retired rotation (broker#52) |
+| [`docs/NODE-CREDENTIALS.md`](docs/NODE-CREDENTIALS.md) | `acladmin`, `brokeradmin` and `patching` as encrypted credentials: minting, rotating, what that does not protect; `requirepass` belonging to no user; `default`'s retired rotation (broker#52) |
 
 ## Provenance
 

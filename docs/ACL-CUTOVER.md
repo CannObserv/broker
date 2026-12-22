@@ -14,8 +14,8 @@ a grant on this one, see [deploy/README.md](../deploy/README.md), *Changing a gr
 Steps 2 to 4 below continue from Step 1 (1a to 1d) in RESTART-WINDOW.md; the
 numbered items under *Before the window* are preparation, not steps. Commands use
 the `cred` and `rcli` helpers defined at the top of RESTART-WINDOW.md; `rcli` takes
-the ACL user as its first argument, and works for the two users this node holds
-a credential for, `acladmin` and `brokeradmin` ([NODE-CREDENTIALS.md](NODE-CREDENTIALS.md)). The
+the ACL user as its first argument, and works for the users this node holds
+a credential for, `acladmin`, `brokeradmin` and `patching` ([NODE-CREDENTIALS.md](NODE-CREDENTIALS.md)). The
 steps are recorded as they ran on 2026-09-10, when those helpers read plaintext
 from the passwords file; since CannObserv/broker#52 none is held there.
 
@@ -30,8 +30,8 @@ One per service minted on this node. A service minted since
 CannObserv/broker#72 is not in the loop - see the hash-only handoff below. These
 are the plaintexts
 that leave the node: each is handed to its service and then replaced here by its
-digest (below). The two users that stay on the node, `acladmin` and
-`brokeradmin`, are minted straight into encrypted credentials and never touch
+digest (below). The users that stay on the node, `acladmin`,
+`brokeradmin` and `patching`, are minted straight into encrypted credentials and never touch
 this file in plaintext - [NODE-CREDENTIALS.md](NODE-CREDENTIALS.md).
 
 `default` depends on the cluster. **On a migrating cluster** whose services still
@@ -135,8 +135,8 @@ sudo shred -u /root/users.acl.check /root/aclcheck.log
 ```
 
 **`PING` must return `NOAUTH`.** If it returns `PONG`, stop - see *The `nopass`
-trap* below. `ACL LIST` must show eight users: `archiver`, `watcher`,
-`replicator`, `processor`, `provisioner`, `brokeradmin`, `acladmin`, and
+trap* below. `ACL LIST` must show nine users: `archiver`, `watcher`,
+`replicator`, `processor`, `provisioner`, `brokeradmin`, `patching`, `acladmin`, and
 `default` - **`off`**, still carrying a password hash, `%W~*`, and `-@all`
 followed by 7.0's expansion of `+@write -@dangerous` (`+@blocking +@string ...`,
 CannObserv/broker#101); a cluster that predates #101 shows `-@all` alone, and
