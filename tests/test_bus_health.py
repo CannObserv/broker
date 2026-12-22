@@ -20,6 +20,7 @@ import itertools
 import json
 import logging
 import re
+import subprocess
 import time
 from collections import deque
 from datetime import UTC, datetime, timedelta
@@ -3083,20 +3084,28 @@ async def test_the_summary_line_names_the_revision_it_ran(
     assert info_spy.call_args.kwargs["extra"]["revision"] == "0123456789ab"
 
 
-def _knob_health_patterns() -> list[str]:
-    """The `grep` patterns of `.skills/patching-hosts`' probe `health` line."""
+def _knob_health_filter() -> str:
+    """What `.skills/patching-hosts`' probe `health` line pipes the journal into."""
     knob = (Path(__file__).resolve().parents[1] / ".skills" / "patching-hosts").read_text()
     (line,) = [
         ln for ln in knob.splitlines() if ln.startswith("health journalctl -u broker-bus-health")
     ]
-    return re.findall(r"grep (?:-q )?'([^']*)'", line)
+    return line.partition(" | ")[2]
 
 
-async def test_the_summary_line_still_passes_the_patching_knobs_health_grep(
-    fake_redis, tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("dead_letter", "disk", "passes"),
+    [(False, 50, True), (True, 50, True), (True, 99, False)],
+    ids=["clean", "a-resting-dead-letter", "a-dead-letter-and-a-full-disk"],
+)
+async def test_the_probes_own_lines_drive_the_patching_knobs_health_line(
+    fake_redis, tmp_path, monkeypatch, dead_letter, disk, passes
 ) -> None:
-    """The knob greps the rendered JSON line (#22 B7); a field added to it must
-    not move `"finding_count": 0` out of reach of that grep."""
+    """The knob reads the rendered JSON lines (#22 B7, #220); a field added to
+    one must not move `check` or the summary out of its reach."""
+    gib = 1024**3
+    if dead_letter:
+        await fake_redis.xadd("content.media.dlq", {"k": "v"})
     monkeypatch.setattr(bus_health, "read_revision", lambda: "dev")
     stream = io.StringIO()
     handler = logging.StreamHandler(stream)
@@ -3105,18 +3114,21 @@ async def test_the_summary_line_still_passes_the_patching_knobs_health_grep(
     bus_health.logger.addHandler(handler)
     bus_health.logger.setLevel(logging.INFO)
     try:
-        await bus_health.run_once(
-            fake_redis, state_path=tmp_path / "state.json", disk_usage=_healthy_disk
+        findings = await bus_health.run_once(
+            fake_redis,
+            state_path=tmp_path / "state.json",
+            disk_usage=lambda _path: (100 * gib, disk * gib, (100 - disk) * gib),
         )
     finally:
         bus_health.logger.removeHandler(handler)
         bus_health.logger.setLevel(level)
 
-    patterns = _knob_health_patterns()
-    assert patterns == ['"Bus health summary"', '"finding_count": 0']
-    (line,) = [ln for ln in stream.getvalue().splitlines() if re.search(patterns[0], ln)]
-    assert all(re.search(p, line) for p in patterns)
-    assert json.loads(line)["revision"] == "dev"
+    want = {"dlq"} if dead_letter else set()
+    assert {f.check for f in findings} == want | ({"disk"} if disk == 99 else set())
+    ran = subprocess.run(["sh", "-c", _knob_health_filter()], input=stream.getvalue(), text=True)
+    assert (ran.returncode == 0) is passes, stream.getvalue()
+    (summary,) = [ln for ln in stream.getvalue().splitlines() if "Bus health summary" in ln]
+    assert json.loads(summary)["revision"] == "dev"
 
 
 async def test_the_checkin_carries_the_revision_in_variables_never_metadata(
