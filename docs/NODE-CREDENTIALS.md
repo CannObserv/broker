@@ -92,7 +92,9 @@ passwords file exists - on a rebuild, `restore --digests` from the bucket
 (RECOVERY.md step 2, broker#72); on a new cluster, [ACL-CUTOVER.md](ACL-CUTOVER.md)
 step 1's `install`, which truncates it - and before the first render. It
 appends, so neither source may carry these lines already; the backup never
-ships them. It refuses a credential that exists: rotate that one instead.
+ships them. It refuses a credential that exists: on a running node, rotate that
+one instead. If a rebuild's mint stopped partway, remove the last user's
+credential and its line, if it got one, and run it again for the names left.
 
 ```bash
 set -euo pipefail

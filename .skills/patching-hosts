@@ -35,7 +35,10 @@ datastore redis valkey-server patching /etc/credstore.encrypted/broker-patching
 # appendonly yes a restored RDB is ignored unless staged as the AOF base:
 # docs/RECOVERY.md, src/broker/restore.py. object= takes the name from the
 # job's own log line; the job exits non-zero when an upload fails, and an
-# `unchanged` run names nothing, so the bulk refuses it (#220).
+# `unchanged` run names nothing, so the bulk refuses it (#220). Never
+# recovery-point.sh --dump here, though a failed backup suggests it: it asks
+# CONFIG GET, which reads requirepass too, so this user is refused and ACL LOG
+# gains a denial. Fix the backup and take the recovery point again.
 backup broker-backup.service valkey-server.service object=Backup[[:space:]]uploaded:[[:space:]](gs://[^[:space:]"]+)
 
 # tailscaled carries every participant's connection, and valkey-server binds
@@ -92,11 +95,12 @@ patch-due 01M9XKAM2Z1QY48RJD4QSREFYX
 health valkey-cli -h 127.0.0.1 -p 6379 PING 2>&1 | grep -qx 'NOAUTH Authentication required.'
 # The tailnet bind every remote participant connects through.
 health ss -Hltn 'sport = :6379' | grep -q '100\.97\.91\.19:6379'
-# The probe's last tick is recent, and found nothing but dead letters at rest.
+# The probe's last tick is recent, and found nothing but dead letters.
 # 12 min: OnUnitActiveSec=10min, and the widest gap measured over two days was
 # 660 s. No tick fails. A *.dlq waits on its consumer's triage whatever a run
 # does, and one held the strict finding_count 0 red through the whole window of
-# 2026-12-21 (owner, 2026-12-22, #220); the probe still reports it to co-status.
+# 2026-12-21 (owner, 2026-12-22, #220). One the run itself caused passes too:
+# the probe reports it to co-status, and the read-back after a run wants 0.
 # Every other finding fails, dlq-unobserved included. A failed check-in is no
 # finding: it is logged after its tick's summary.
 health journalctl -u broker-bus-health.service --since -12min -o cat --no-pager | awk '/"Bus health summary"/ { seen = 1; red = bad; bad = 0; next } /"message": "Bus health: / && !/"check": "(dlq|checkin)"/ { bad = 1 } END { exit !(seen && !red) }'
