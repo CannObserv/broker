@@ -152,6 +152,10 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   `processor.process` resized for the backfill - undelivered 1,980 s, an entry
   age of 7,560 s in place of the two-tick rule. Grants live
   2026-12-19T08:05:49Z.
+- CannObserv/broker#220 - `patching`, a node user that can save and nothing
+  else, live 2026-12-22T21:08:05Z. A patch run `BGSAVE`s as it before
+  `broker-backup.service` ships `dump.rdb`, so its recovery point is fresh. The
+  knob names it, the object the backup logs, and this repo for run records.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home
