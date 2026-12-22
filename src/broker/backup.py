@@ -83,10 +83,11 @@ DIGESTS_SUFFIX = ".digests"
 DIGESTS_CONTENT_TYPE = "text/plain"
 DEFAULT_ACL_PASSWORDS = Path("/etc/valkey/broker-acl-passwords")
 # The users a rebuild mints rather than restores (docs/RECOVERY.md step 0):
-# acladmin and brokeradmin into credentials encrypted to the new host key, and
-# default a fresh tombstone. Shipping their lines would make a rebuild's append
-# a second line for each, which render-acl.sh refuses as "given twice".
-NODE_USERS = ("acladmin", "brokeradmin", "default")
+# acladmin, brokeradmin and patching into credentials encrypted to the new host
+# key, and default a fresh tombstone. Shipping their lines would make a
+# rebuild's append a second line for each, which render-acl.sh refuses as
+# "given twice".
+NODE_USERS = ("acladmin", "brokeradmin", "patching", "default")
 
 # Bounds on the two network calls. A snapshot is under a megabyte today and
 # the maxmemory cap bounds it at a few hundred; two minutes is generous for the

@@ -19,6 +19,12 @@ The rest are pure parses of the file, run everywhere:
   (gregoryfoster/skills#529).
 - **The backup covers the data store**, so the recovery point is the hourly
   snapshot already off the node rather than a second copy of ``dump.rdb``.
+  The run saves first, as ``patching``, and names the object the backup says
+  it uploaded (#220): the pattern is held to the line the job really logs.
+- **Records go to this repo** (#220), which is public.
+- **The probe's health line is fresh and clear, a resting dead letter apart**
+  (#220): the queue waits on its consumer's triage whatever a patch run does,
+  and it held the strict line red through a whole window on 2026-12-21.
 - **The backup's minutes are one quiet line**, ``*:00-*:07``: the same 24
   ranges the 24 ``HH:00-HH:07`` lines recorded (gregoryfoster/skills#384).
 - **Redis depends on tailscaled** for the tailnet address it binds. ``depends``
@@ -42,6 +48,8 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
+import os
 import re
 import subprocess
 import tomllib
@@ -50,7 +58,10 @@ from urllib.parse import urlparse
 
 import pytest
 
-from tests.deploy.conftest import on_broker_node
+from src.broker import backup, bus_health
+from src.broker.logging import build_json_formatter
+from tests.deploy.conftest import ACL_FILE, on_broker_node, parse_users
+from tests.deploy.test_live_acl_matches_tracked_acl import NODE_CREDENTIALS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOB = REPO_ROOT / ".skills" / "patching-hosts"
@@ -150,9 +161,111 @@ def test_the_cadence_is_stated_weekly() -> None:
     assert _named("cadence") == [["weekly"]]
 
 
-def test_the_backup_covers_the_redis_datastore() -> None:
-    assert _named("datastore") == [["redis", "valkey-server"]]
-    assert _named("backup") == [["broker-backup.service", "valkey-server.service"]]
+def _logged(name: str, level: int, message: str, **extra: object) -> str:
+    """One journal line as a unit here writes it, through the real formatter."""
+    record = logging.LogRecord(name, level, __file__, 0, message, None, None)
+    record.__dict__.update(extra)
+    return build_json_formatter().format(record)
+
+
+def test_the_recovery_point_saves_as_the_patching_user() -> None:
+    """The user is declared, and its key file is the credential the live suite
+    authenticates it from. ``systemd-creds`` names a credential by its file, and
+    the skill decrypts it with no ``--name``."""
+    ((engine, unit, user, key_file),) = _named("datastore")
+    assert (engine, unit) == ("redis", "valkey-server")
+    assert user in parse_users(ACL_FILE.read_text())
+    assert Path(key_file) == NODE_CREDENTIALS[user]
+    assert user in backup.NODE_USERS
+
+
+def _backup_object_pattern() -> str:
+    ((unit, covers, pattern),) = _named("backup")
+    assert (unit, covers) == ("broker-backup.service", "valkey-server.service")
+    return pattern.removeprefix("object=")
+
+
+@pytest.mark.parametrize(
+    ("outcome", "captured"),
+    [("uploaded", "gs://a-bucket/co-broker/20261222T190000Z.rdb.gz"), ("unchanged", "")],
+)
+def test_the_backup_line_names_the_object_the_run_uploaded(outcome: str, captured: str) -> None:
+    """Matched by bash, as the skill matches it, against the job's own message.
+    ``unchanged`` names none, so the bulk refuses rather than attest a snapshot
+    this run did not ship."""
+    source = Path(backup.__file__).read_text()
+    assert "f\"Backup {outcome}: {state['object']}\"" in source, "the job's message moved"
+    line = _logged(
+        "src.broker.backup",
+        logging.INFO,
+        f"Backup {outcome}: gs://a-bucket/co-broker/20261222T190000Z.rdb.gz",
+        outcome=outcome,
+        digests_outcome="uploaded",
+    )
+    ran = subprocess.run(
+        ["bash", "-c", '[[ $1 =~ $2 ]]; printf %s "${BASH_REMATCH[1]:-}"']
+        + ["bash", line, _backup_object_pattern()],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert ran.stdout == captured
+
+
+def test_the_run_records_go_to_this_repo() -> None:
+    assert _named("records") == [["CannObserv/broker"]]
+
+
+def _tick(*checks: str) -> list[str]:
+    """One probe tick's lines, as ``bus_health.main`` logs them."""
+    name = "src.broker.bus_health"
+    level = logging.WARNING if checks else logging.INFO
+    return [
+        *(_logged(name, logging.WARNING, f"Bus health: {c}", check=c, subject="s") for c in checks),
+        _logged(name, level, "Bus health summary", finding_count=len(checks), revision="r"),
+    ]
+
+
+#: The check-in's own failure, logged after the summary and no finding.
+CHECKIN_FAILED = _logged(
+    "src.broker.bus_health",
+    logging.WARNING,
+    "Bus health: co-status check-in failed: URLError()",
+    check="checkin",
+)
+#: Every check a finding can carry, read off the probe.
+CHECKS = sorted(set(re.findall(r'check="([a-z-]+)"', Path(bus_health.__file__).read_text())))
+
+
+@pytest.mark.parametrize(
+    ("lines", "passes"),
+    [
+        pytest.param([], False, id="no-tick"),
+        pytest.param(_tick(), True, id="clean"),
+        pytest.param(_tick("dlq"), True, id="a-resting-dead-letter"),
+        pytest.param(_tick("dlq", "pending"), False, id="a-dead-letter-and-a-wedge"),
+        pytest.param(_tick("pending") + _tick(), True, id="cleared-by-the-last-tick"),
+        pytest.param(_tick() + _tick("memory"), False, id="raised-by-the-last-tick"),
+        pytest.param([*_tick(), CHECKIN_FAILED, *_tick()], True, id="a-failed-check-in"),
+        *(pytest.param(_tick(c), False, id=c) for c in CHECKS if c != "dlq"),
+    ],
+)
+def test_the_probes_health_line_passes_a_resting_dead_letter_alone(
+    tmp_path: Path, lines: list[str], passes: bool
+) -> None:
+    """The knob's own command, over a stub ``journalctl``."""
+    commands = [
+        raw.removeprefix("health ")
+        for raw in KNOB.read_text().splitlines()
+        if raw.startswith("health journalctl -u broker-bus-health.service ")
+    ]
+    assert len(commands) == 1 and "--since -12min" in commands[0]
+    (tmp_path / "journal").write_text("".join(f"{line}\n" for line in lines))
+    stub = tmp_path / "journalctl"
+    stub.write_text(f"#!/bin/sh\ncat {tmp_path / 'journal'}\n")
+    stub.chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    assert (subprocess.run(["sh", "-c", commands[0]], env=env).returncode == 0) is passes
 
 
 def test_the_backup_minutes_are_one_quiet_line() -> None:

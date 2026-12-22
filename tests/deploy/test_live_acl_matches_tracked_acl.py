@@ -133,6 +133,8 @@ DIGEST_ONLY_USERS = TRACKED_USERS
 NODE_CREDENTIALS = {
     "acladmin": OPERATOR_CREDENTIAL,
     "brokeradmin": Path("/etc/credstore.encrypted") / BROKER_CREDENTIAL,
+    # The patch run's save before the backup ships it (CannObserv/broker#220).
+    "patching": Path("/etc/credstore.encrypted/broker-patching"),
 }
 
 # `default`'s password until CannObserv/broker#52 - the one the aclfile-commented

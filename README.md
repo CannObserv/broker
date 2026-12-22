@@ -34,7 +34,7 @@ imported by any service; the services reach the broker over the network, by URL.
 | [`docs/RESTART-WINDOW.md`](docs/RESTART-WINDOW.md) | The cohort restart window: the identities and the steps as run; its first window in [`docs/archive/RESTART-WINDOW-HISTORY.md`](docs/archive/RESTART-WINDOW-HISTORY.md) |
 | [`docs/INCIDENT-2026-09-10.md`](docs/INCIDENT-2026-09-10.md) | What `databases 1` did to db0, and why `BGREWRITEAOF` comes before it |
 | [`docs/ACL-CUTOVER.md`](docs/ACL-CUTOVER.md) | The per-service credential cutover around that window: the passwords, the dry run, each service onto its own user, retiring `default`, the `nopass` trap, and why `CONFIG GET requirepass` reports a value that does not authenticate (broker#46) |
-| [`docs/NODE-CREDENTIALS.md`](docs/NODE-CREDENTIALS.md) | `acladmin` and `brokeradmin` as encrypted credentials: minting, rotating, what that does not protect; `requirepass` belonging to no user; `default`'s retired rotation (broker#52) |
+| [`docs/NODE-CREDENTIALS.md`](docs/NODE-CREDENTIALS.md) | `acladmin`, `brokeradmin` and `patching` as encrypted credentials: minting, rotating, what that does not protect; `requirepass` belonging to no user; `default`'s retired rotation (broker#52) |
 
 ## Provenance
 
@@ -152,6 +152,10 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   `processor.process` resized for the backfill - undelivered 1,980 s, an entry
   age of 7,560 s in place of the two-tick rule. Grants live
   2026-12-19T08:05:49Z.
+- CannObserv/broker#220 - `patching`, a node user that can save and nothing
+  else, live 2026-12-22T21:08:05Z. A patch run `BGSAVE`s as it before
+  `broker-backup.service` ships `dump.rdb`, so its recovery point is fresh. The
+  knob names it, the object the backup logs, and this repo for run records.
 - CannObserv/broker#136 - archiver's `+xpending` follows its consume selector
   onto `info.watch-events`, at archiver's request (CannObserv/archiver#459):
   archiver#369 put the group in the dashboard's lag read, and the first home

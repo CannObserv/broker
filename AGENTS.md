@@ -82,7 +82,7 @@ node-only live tests read the broker as `acladmin` and write nothing. The ACL de
   XTRIMmed** stream (broker#34); its own `+acl` could lift that. Do not, in an
   incident.
 - **No Redis password in plaintext at rest here** (broker#52): digests in the
-  passwords file, `acladmin`/`brokeradmin` as `systemd-creds` credentials
+  passwords file, `acladmin`/`brokeradmin`/`patching` as `systemd-creds` credentials
   (`cred`/`rcli`, no prompt), `default` an `off` tombstone no window
   re-enables, `requirepass` nobody's. Mint, rotate, limits:
   `docs/NODE-CREDENTIALS.md`.
@@ -198,7 +198,7 @@ measurement included. Review is the unified `reviewing-code` (#197), ship
 - [docs/RECOVERY.md](docs/RECOVERY.md) - losing the node or its data: the backup and its findings, the restore
 - [docs/RESTART-WINDOW.md](docs/RESTART-WINDOW.md) - restarting `valkey-server`: the runbook and its symptom playbook
 - [docs/INCIDENT-2026-09-10.md](docs/INCIDENT-2026-09-10.md) - `databases 1` wiping db0, and why `BGREWRITEAOF` comes first
-- [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - `acladmin`/`brokeradmin` as encrypted credentials: mint, rotate, limits; *Loading the helpers*, the one `cred`/`rcli` recipe (#132)
+- [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - `acladmin`/`brokeradmin`/`patching` as encrypted credentials: mint, rotate, limits; *Loading the helpers*, the one `cred`/`rcli` recipe (#132)
 - [docs/ACL-CUTOVER.md](docs/ACL-CUTOVER.md) - how the cluster moved onto per-service ACL users, and the order a new one repeats; to change a grant, [deploy/README.md](deploy/README.md)
 - [docs/CI.md](docs/CI.md) - the shellcheck hook, action pins, Dependabot and how its PRs land; the co-pypi index and who holds its token (#144)
 - [docs/SKILLS.md](docs/SKILLS.md) - the vendored agent skills, their refresh hook, the context cadence
