@@ -42,3 +42,18 @@ extraction in CannObserv/watcher#326 (closed 2026-10-09), and
 CannObserv/watcher#350 (closed 2026-10-10) deleted its local extraction, the
 `WATCHER_EXTRACT_MODE` variable and the shadow leg. STREAMS.md kept "in
 shadow" until CannObserv/broker#176's review.
+
+## Archiver issues media and processing
+
+Added by CannObserv/broker#222, which took the last two *(target)* markers off
+streams that ran. The contract is CannObserv/cannobserv#861.
+
+- `content.media`, **Archiver** → Replicator: consumer live first -
+  CannObserv/replicator#362, `replicator.media` created 2026-12-19T09:24:26Z;
+  issuer CannObserv/archiver#662, on since 2026-12-20T05:48Z, first command
+  2026-12-20T06:17:42Z (CannObserv/cli#1562, Gate C run 2).
+- `content.process`, Archiver → Processor, beside Watcher:
+  CannObserv/archiver#662 slice C, deployed dark 2026-12-19T16:04Z and on
+  since 2026-12-20T05:48Z; first commands in the same Gate C run.
+- `content.derived`, Processor → Archiver, beside Watcher: `archiver.derived`
+  created at `$` by slice C's deploy, 2026-12-19T16:04Z.

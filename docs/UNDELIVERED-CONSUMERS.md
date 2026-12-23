@@ -85,8 +85,8 @@ So the check compares positions and dates one entry:
 **The threshold is 5 minutes on ten of the fourteen groups, and it is not a
 mirrored constant.** Every other threshold in this probe copies a retention cap
 owned in another repo; this one is owned here, because it describes the
-consumer's read loop as this node can observe it. All six live groups are blocking `XREADGROUP`
-readers, so delivery is immediate - `replicator.fetch` answered the 14:18:00Z
+consumer's read loop as this node can observe it. The six groups live when it was set were blocking `XREADGROUP`
+readers, so delivery was immediate - `replicator.fetch` answered the 14:18:00Z
 command at 14:18:01Z - and five minutes is two orders of magnitude of slack over
 that, and ~55x the slowest handler: `content.replicate`'s, 5.4 s at the 64 MiB
 blob ceiling (CannObserv/replicator#96, broker#30). A consumer that ever moves
@@ -116,11 +116,11 @@ from issue to `blob_persisted`, so delivery is immediate there too. The 64 MiB
 ceiling is inferred, not measured: replicate's 5.4 s transfer plus a SHA-256
 over 64 MiB. Five minutes is ~500x the measured persists and ~50x the inferred
 ceiling. The headless-Watcher pair (CannObserv/broker#93), `archiver.watch-events`
-and `watcher.watch-check`, take it on the shared assumption too, before either
-consumer exists (CannObserv/archiver#369, CannObserv/watcher#371); a
+and `watcher.watch-check`, took it on the shared assumption too, before either
+consumer existed (CannObserv/archiver#369, CannObserv/watcher#371); a
 watch-check's handler is a pre-flight and a deferred job, not the fetch it
 asks for. `replicator.capture` (CannObserv/broker#114) takes the fetch
-handler's, sized before its consumer exists: a render runs within Replicator's
+handler's, sized before its consumer existed: a render runs within Replicator's
 fetch ceiling (CannObserv/replicator#138), so one capture holds the serial loop at most
 Replicator's own stop-budget sum for a fetch handler - a 5 s poll, a 5 s pacing
 sleep, the 120 s whole-fetch deadline and a 30 s store, 160 s

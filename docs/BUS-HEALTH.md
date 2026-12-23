@@ -141,9 +141,7 @@ Per tick it probes:
     ([LOSS-DETECTION.md](LOSS-DETECTION.md)).
 
   Only a stream that exists is checked - one nothing has written yet is
-  dormant, not a fault. Both headless-Watcher streams are, from their
-  registration (CannObserv/broker#93) until Watcher and Archiver ship.
-  Neither processing-pair stream is dormant now, and
+  dormant, not a fault. As of 2026-12-23 no stream with a group is dormant, and
   `content.process` never was: `processor ensure-group`
   created it and `processor.process` on 2026-10-02, ahead of Watcher's first
   command (CannObserv/broker#75), so on that stream "Processor is down" is the
