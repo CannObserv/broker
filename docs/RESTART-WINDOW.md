@@ -321,8 +321,7 @@ output - `replicator.fetch`, `watcher.blobs`, `archiver.revisions`,
 `replicator.persist`, `processor.process`, `watcher.derived`,
 `archiver.derived`, `archiver.watch-events`, `watcher.watch-check`,
 `replicator.capture`, `replicator.media` - present, pending 0, at the tip once
-an entry arrives (`replicator.media` and `archiver.derived` once they ship,
-#185). The exceptions are
+an entry arrives. The exceptions are
 `provisioner.revisions`, whose consumer holds entries on purpose: judge it by pending age, not pending
 count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*); and `replicator.media`,
 where a command in flight runs for hours and stays pending throughout, and

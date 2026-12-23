@@ -31,7 +31,7 @@ Processor's source.
 `group_name` puts after the service - so `content.fetch` gives both the group
 `replicator.fetch` and the keys `replicator:cmd:fetch:<id>`. Today that means
 five namespaces, `fetch`, `replicate`, `persist`, `capture` (CannObserv/broker#114)
-and, once its loop ships, `media` (CannObserv/broker#185) - inside the same
+and `media` (CannObserv/broker#185) - inside the same
 `~replicator:cmd:*` grant.
 
 *Losing them costs re-work, never correctness.* Set-after-success means a key
