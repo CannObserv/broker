@@ -13,16 +13,15 @@ Three roles, and no two of them are reliably the same service:
 
 - **Writer** - whichever service's consumer calls `AsyncBusConsumer.dead_letter()`
   on that topic; the `DLQ` column of [STREAMS.md](STREAMS.md) names it per stream. Archiver writes
-  `content.revisions.dlq` and `content.artifacts.dlq`, Replicator writes
-  `content.fetch.dlq` and `content.replicate.dlq`, and `content.persist.dlq`
-  since its persist loop went live (CannObserv/broker#64) - `content.capture.dlq`
-  too once its capture loop ships (CannObserv/broker#114), and
-  `content.media.dlq` once its media loop does (CannObserv/broker#185) - Processor will write
-  `content.process.dlq` and Watcher `content.derived.dlq` once the processing
-  pair's consumers ship (CannObserv/broker#62, #75), Archiver will write
-  `info.watch-events.dlq` and Watcher `info.watch-check.dlq` once the
-  headless-Watcher pair's consumers ship (CannObserv/broker#93), and the
-  groupless config/state streams can write none at all.
+  `content.revisions.dlq`, `content.artifacts.dlq` and `info.watch-events.dlq`;
+  Replicator `content.fetch.dlq`, `content.replicate.dlq`, `content.persist.dlq`,
+  `content.capture.dlq` and `content.media.dlq`; Processor `content.process.dlq`;
+  Watcher `content.derived.dlq` and `info.watch-check.dlq`. The groupless
+  config/state streams can write none at all. Of the queues added since
+  CannObserv/broker#62, two had held an entry by 2026-12-23, one each:
+  `content.media.dlq` a real failure, drained by its operator
+  (CannObserv/replicator#395), and `info.watch-events.dlq` a deliberate probe
+  (CannObserv/archiver#399).
 - **Drainer - the stream's own consumer, per stream.** Named in the `DLQ`
   column of [STREAMS.md](STREAMS.md), so an unowned queue reads as a blank cell rather than something
   to infer. **Settled by CannObserv/broker#1 Phase 5**, replacing "Archiver, for
