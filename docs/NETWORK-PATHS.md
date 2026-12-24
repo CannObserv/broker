@@ -149,9 +149,10 @@ a NAT hairpin.
 - **Since 2026-12-18** [measured, this node's tailscaled journal]. It last logged
   a direct path to `replicator` at 20:00:06Z and to `co-processor` at 20:00:08Z,
   and none since. This node had booted at 19:59:48Z from exe.dev's unplanned
-  power-cycle, its home relay `sfo` where the three starts before it had `sea`. Every
-  peer appeared at a new public address by 21:18Z, so that is probably when all
-  six VMs moved [derived].
+  power-cycle, its home relay `sfo` where the three starts before it had `sea`.
+  The three direct participants went direct from new public addresses between
+  20:13Z and 21:11Z, and `co-replicator` reports its own at 20:00:54Z, so all six
+  VMs probably moved that evening [derived].
 - **An address only this node held did work.** At 20:00:06Z that day
   `co-replicator`, not yet restarted, logged this node direct at its new address.
   It has been relayed since its own boot put it behind the same one.
