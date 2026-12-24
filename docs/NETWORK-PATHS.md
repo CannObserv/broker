@@ -204,10 +204,12 @@ formed, and forming takes seconds. At this node's reboot on 2026-12-23 its home
 relay came up at 18:37:10Z and all three were direct by 18:37:11Z. One of them
 booting *during* an outage may connect late.
 
-**Revisit on a second stall traced to the relay.** Settled already, so it isn't
-researched again:
+**Suggested trigger for a revisit: a second stall traced to the relay**
+(broker#219's coordinator; not an operator decision). Looked at already, so it
+isn't researched again:
 
-- **Held in reserve: a [Tailscale peer relay](https://tailscale.com/docs/features/peer-relay).**
+- **In reserve, suggested and not decided: a
+  [Tailscale peer relay](https://tailscale.com/docs/features/peer-relay).**
   One of our own VMs behind another address relays for the pair, with DERP as the
   fallback and no service change. It needs `tailscale set --relay-server-port`
   there and a tailnet grant. Untested: whether that UDP port is reachable through
