@@ -13,13 +13,16 @@ how a rebuild keeps this node's address (#193).
 
 ## Participants, hosts and paths
 
-Where each participant runs, and how its packets reach this broker. The four
-live nodes are in `pdx` since 2026-09-15, which closes the cross-region interval
-broker#1 R6 made unavoidable (CannObserv/broker#8). Processor's VM is a
-fifth, consuming since 2026-10-02 (CannObserv/broker#75, which re-homed the
-role #62 had declared for Observo): `co-processor`, on the tailnet as
-`tag:processor` since 2026-09-29, admitted to `tag:broker` on 6379 by a policy
-rule the same day. It runs Tailscale with `--accept-dns=true` since
+Where each participant runs, and how its packets reach this broker. **All six
+VMs are in `sjc`** (operator, 2026-12-24), and two of the five participants
+reach this node through Tailscale's relay, DERP: *Why two paths are relayed*
+below. Until 2026-12-18 it was `pdx`, for the first four since 2026-09-15
+(CannObserv/broker#8); `co-processor`'s was never recorded.
+
+Processor's VM is the fifth, consuming since 2026-10-02 (CannObserv/broker#75,
+which re-homed the role #62 had declared for Observo): `co-processor`, on the
+tailnet as `tag:processor` since 2026-09-29, admitted to `tag:broker` on 6379 by
+a policy rule the same day. It runs Tailscale with `--accept-dns=true` since
 CannObserv/processor#8, so its bus URL names the broker as `broker`, like the
 other three.
 
@@ -28,19 +31,16 @@ Provisioner's is a sixth, consuming since 2026-10-12 (CannObserv/broker#78):
 2026-10-07, admitted to `tag:broker` on 6379 by a policy rule the same day. Its
 `PING` as `provisioner` answered that evening; its consumer connected about
 20:34Z on 2026-10-12, once the Tailscale feed was registered
-(CannObserv/archiver#317), and created `provisioner.revisions` at `$`. From
-`co-broker` the path was relayed before any traffic - 20 of 20 via DERP (sea),
-p50 16 ms, 2026-10-07 - and direct once the consumer ran, as `co-processor`'s
-went.
+(CannObserv/archiver#317), and created `provisioner.revisions` at `$`.
 
 | Service | Tailnet node | VM | Region | Tailnet address | Path to broker |
 |---|---|---|---|---|---|
-| `archiver` | `archiver` | `co-registrar` | pdx | `100.109.138.101` | direct |
-| `watcher` | `watcher` | `co-watcher` | pdx | `100.66.24.24` | direct |
-| `replicator` | `replicator` | `co-replicator` | pdx | `100.114.136.20` | direct |
-| `processor` | `co-processor` *(consuming since 2026-10-02, CannObserv/processor#1)* | `co-processor` | not recorded | `100.110.22.56` | direct - a hairpin through the exe.dev NAT both VMs share, both ways since the service runs (CannObserv/processor#15, *Latency, with the path beside every number* below) |
-| `provisioner` | `provisioner` *(consuming since 2026-10-12, CannObserv/broker#78)* | `co-provisioner` | pdx | `100.105.197.95` | direct, `via 44.253.177.50:41641` from here since the consumer runs; DERP (sea) before it |
-| broker | `broker` | `co-broker` | pdx | `100.97.91.19` | - |
+| `archiver` | `archiver` | `co-registrar` | sjc | `100.109.138.101` | direct |
+| `watcher` | `watcher` | `co-watcher` | sjc | `100.66.24.24` | direct |
+| `replicator` | `replicator` | `co-replicator` | sjc | `100.114.136.20` | **relayed**, DERP (sfo), since 2026-12-18 |
+| `processor` | `co-processor` *(consuming since 2026-10-02, CannObserv/processor#1)* | `co-processor` | sjc | `100.110.22.56` | **relayed**, DERP (sfo), since 2026-12-18 |
+| `provisioner` | `provisioner` *(consuming since 2026-10-12, CannObserv/broker#78)* | `co-provisioner` | sjc | `100.105.197.95` | direct |
+| broker | `broker` | `co-broker` | sjc | `100.97.91.19` | - |
 
 **This table is checked against the live broker.** `CLIENT LIST` reports each
 connection's peer address and `user=`, so a participant that moves reconnects
@@ -101,95 +101,121 @@ Record the path, not only the milliseconds. A relayed path has no warm case to
 converge on - it does not improve with traffic - so a number without its path
 reads as a tuning question when it is a topology one.
 
-Client-side, from each participant's own host, as its own ACL user:
-
-| Participant -> broker | Cold: fresh TCP + `AUTH` + `PING`, p50 | Warm `PING`, p50 | Path | Measured |
-|---|---|---|---|---|
-| `replicator` -> broker | **4.05 ms** (n 6, 3.96-10.48) | **0.47 ms** (n 30, 0.44-0.56) | direct | 2026-09-11, `co-replicator` (CannObserv/replicator#88) |
-| `watcher` -> broker | **7.31 ms** (n 6, 5.17-9.94) | **1.55 ms** (n 30, 0.57-2.09) | direct | 2026-09-15, `co-watcher` (CannObserv/watcher#296) |
-| `archiver` -> broker | not taken | not taken | direct | - |
-| `provisioner` -> broker | **7.0 ms** (n 5, 5.3-11.7) | **1.6 ms** (n 20, 0.6-2.4) | direct, `via 16.145.19.221:13487` | 2026-10-12 20:44Z, `co-provisioner`, redis-py 7.4.1 in the live release's venv, the URL from `consumer.env` on stdin (CannObserv/broker#78) |
-| `processor` -> broker | **4.5 ms** (n 5, 4.1-9.5) | **0.51 ms** (n 20, p95 0.66) | direct - a NAT hairpin, `via 16.145.19.221:13487` | 2026-10-03 18:45Z, `co-processor`, redis-py in the service's venv (CannObserv/broker#75); the service's own `XADD content.derived` took 2.0 ms (n 1, the first command's `publish_ms`) |
-
-Network-side, one vantage point and one method for all three, so the rows are
-comparable with each other rather than only with themselves - `tailscale ping`
-x20 from `co-broker`, 2026-09-15 21:01Z:
+**Network-side, 2026-12-24**: `tailscale ping --until-direct=false -c 20` from
+`co-broker`, 22:30Z to 22:32Z, #8's method. One vantage point for all five, so
+the rows are comparable with each other:
 
 | From `co-broker` to | min | p50 | max | Path |
 |---|---|---|---|---|
-| to `archiver` | 1 ms | **1 ms** | 4 ms | direct, 20 of 20 |
-| to `replicator` | 1 ms | **1 ms** | 1 ms | direct, 20 of 20 |
-| to `watcher` | 1 ms | **1 ms** | 1 ms | direct, 20 of 20 |
-| to `co-processor` | 1 ms | **1 ms** | 3 ms | direct, 20 of 20 - 2026-10-04 02:21Z, with the service running; DERP (sea) 20 of 20 at each of three runs before it, 2026-09-30 to 2026-10-02 |
-| to `provisioner` | 1 ms | **1 ms** | 1 ms | direct, 20 of 20 - 2026-10-12 20:38Z, with the consumer running; DERP (sea) 20 of 20, p50 16 ms, at two runs before it, 2026-10-07 |
+| `archiver` | 1 ms | **1 ms** | 2 ms | direct, 20 of 20 |
+| `watcher` | 1 ms | **1 ms** | 1 ms | direct, 20 of 20 |
+| `provisioner` | 1 ms | **1 ms** | 3 ms | direct, 20 of 20 |
+| `replicator` | 1 ms | **1 ms** | 6 ms | DERP (sfo), 20 of 20 |
+| `co-processor` | 1 ms | **1.5 ms** | 3 ms | DERP (sfo), 20 of 20 |
 
-Archiver's client-side cold and warm cells were never taken with the method the
-other two used; its network path is confirmed direct above, and a Redis `PING`
-adds microseconds to it. Only archiver's host can fill those cells.
+`tailscale ping` prints whole milliseconds, so this table can't show what the
+relay adds below one. The client-side rows can.
 
-**`co-processor` is direct through a shared NAT, once its service runs**
-(CannObserv/broker#75, CannObserv/processor#15). The two VMs sit behind the
-same exe.dev public address: `tailscale netcheck` reports `16.145.19.221` on
-both, and this node advertises `16.145.19.221:13487` [measured 2026-10-02].
-From `co-processor` the path goes direct within seconds of traffic - `via
-16.145.19.221:13487 in 1ms`, a NAT hairpin onto this node's own endpoint - and
-lapses back to DERP (sea) after about 150 s idle (processor#15). From this side
-it has never gone direct: 20 of 20 relayed at each of three runs, the last at
-2026-10-02T17:41Z, with the peer showing no current address where `watcher`
-shows its public one.
+**Client-side**, from each participant's own host, as its own ACL user. Only
+replicator's has been retaken since the move to `sjc`; the rest describe the old
+site, and only each participant's own host can retake them:
 
-**Settled once the service ran.** The consumer's blocking `XREADGROUP` keeps
-the session warm. From `co-processor` the path stayed direct under the service
-(installed 2026-10-02T23:27Z), including 5 minutes with no pings, and it
-re-formed direct on the first ping after a graceful reboot of `co-processor`
-(2026-10-03 16:53Z; processor#15, closed). From this side it went direct too:
-20 of 20 at 1 ms via `16.145.19.221:41641`, `co-processor`'s endpoint behind the
-same NAT (2026-10-04T02:21Z), where three runs before the service all relayed.
-Two things stay unmeasured: a reboot of **this** node, and a fall back to DERP
-under load, which would come back to broker#75. The path depends on exe.dev's
-NAT hairpinning, which no participant controls. Before 2026-10-02 it never
-formed at all (2026-09-30, both ends relayed); what changed is not known -
-processor#8's re-up is one candidate.
-The row it replaces was `observo-primary`'s, the host #62 declared for the
-role: direct at 1 ms, 17 of 20, on 2026-09-24.
+| Participant -> broker | Cold: fresh TCP + `AUTH` + `PING`, p50 | Warm `PING`, p50 | Path | Measured |
+|---|---|---|---|---|
+| `replicator`, raw socket | **4.26 ms** (n 30, 3.16-12.38) | **1.41 ms** (n 100, 0.93-4.08) | DERP (sfo) | 2026-12-23, `co-replicator` (CannObserv/replicator#416) |
+| `replicator`, redis-py | **7.50 ms** (n 30, 5.40-19.09, name lookup included) | **2.01 ms** (n 100, 0.99-9.78) | DERP (sfo) | the same run |
+| `replicator`, client not recorded | 4.05 ms (n 6, 3.96-10.48) | 0.47 ms (n 30, 0.44-0.56) | direct, old site | 2026-09-11 (CannObserv/replicator#88) |
+| `watcher` | 7.31 ms (n 6, 5.17-9.94) | 1.55 ms (n 30, 0.57-2.09) | direct, old site | 2026-09-15 (CannObserv/watcher#296) |
+| `provisioner`, redis-py | 7.0 ms (n 5, 5.3-11.7) | 1.6 ms (n 20, 0.6-2.4) | direct, old site | 2026-10-12 20:44Z (CannObserv/broker#78) |
+| `processor`, redis-py | 4.5 ms (n 5, 4.1-9.5) | 0.51 ms (n 20, p95 0.66) | direct, old site, a NAT hairpin | 2026-10-03 18:45Z (CannObserv/broker#75) |
+| `archiver` | not taken | not taken | - | - |
 
-**History, kept for the comparison.** Before 2026-09-12 watcher and replicator
-shared a VM in `lax`, and that path went through DERP (sea) at 36-40 ms and never
-went direct - across 24 pings in three runs, despite `UDP: true` on that side.
-The same replicator worker's `content.fetch-policy` replay took 333 ms there and
-39 ms from `pdx`. D1 in broker#1 ("the broker must be in the same region as its
-highest-frequency participants") reads like a tuning preference; measured, it
-was the difference between a 1 ms direct hop and a 40 ms round trip through a
-third party's relay.
+Warm, the relay costs replicator 3 to 4 times its old direct figure: about 1 to
+1.5 ms a round trip. The cold rows depend too much on the client to compare.
+
+### Why two paths are relayed
+
+**This node, `co-replicator` and `co-processor` share one public address, and
+two VMs behind it can't reach each other through it** (CannObserv/broker#219).
+A direct path between them would have to leave by that address and come back in,
+a NAT hairpin.
+
+- **The split is exact** [measured 2026-12-24]. Both relayed peers advertise
+  `104.225.5.157`, which `tailscale netcheck` reports as this node's own. The
+  three direct ones advertise other addresses.
+- **The NAT doesn't hairpin** [measured on `co-replicator`, 2026-12-23]: two UDP
+  sockets there couldn't reach each other's public mapping. Both were on one VM,
+  so that it also holds between two VMs is [derived].
+- **Since 2026-12-18** [measured, this node's tailscaled journal]. It last logged
+  a direct path to `replicator` at 20:00:06Z and to `co-processor` at 20:00:08Z,
+  and none since. This node had booted at 19:59:48Z from exe.dev's unplanned
+  power-cycle, its home relay `sfo` where the three starts before it had `sea`. Every
+  peer appeared at a new public address by 21:18Z, so that is probably when all
+  six VMs moved [derived].
+- **An address only this node held did work.** At 20:00:06Z that day
+  `co-replicator`, not yet restarted, logged this node direct at its new address.
+  It has been relayed since its own boot put it behind the same one.
+
+No Tailscale setting on these VMs brings the direct path back [derived]. To check
+whether it still holds, compare each host's `tailscale netcheck` IPv4 line.
+
+**History: the old site, to 2026-12-18.** All five were direct at p50 1 ms by the
+same `tailscale ping` x20: archiver, replicator and watcher on 2026-09-15,
+`co-processor` on 2026-10-04, provisioner on 2026-10-12. This node, `co-replicator`
+and `co-processor` shared an address there too, `16.145.19.221`, and it did
+hairpin. `co-processor` and provisioner were relayed through DERP (sea) until
+their consumers ran, and `co-processor`'s path lapsed back after about 150 s idle
+(CannObserv/processor#15). Today's relayed paths carry live consumers, so
+idleness isn't the cause.
+
+**Before 2026-09-12** watcher and replicator shared a VM in `lax`, relayed
+through DERP (sea) at 36-40 ms, never direct. Replicator's `content.fetch-policy`
+replay took 333 ms there. It took a median 46 ms direct from `pdx`, and takes
+70 ms relayed now (CannObserv/replicator#416). D1 in broker#1 ("the broker must
+be in the same region as its highest-frequency participants") is what keeps the
+relay cheap: `sfo` is under 1 ms from this node.
 
 ## Risk: the tailnet relay (DERP) - accepted
 
-A path through DERP is a second single point of failure beside this node
-(broker#1 R7), operated by a third party, and the epic's risk list did not carry
-it. Measured, it is **a boot-time transient, not a steady-state dependency**:
+**DERP is a steady-state dependency for `replicator` and `processor`**, and has
+been since 2026-12-18: a second single point of failure beside this node
+(broker#1 R7), operated by a third party. Until then this section called it a
+boot-time transient, which now holds only for the other three.
 
-- **Steady state is direct for all four**, confirmed from both ends.
-  `co-processor`'s is a NAT hairpin, and it was relayed until its service ran
-  (above, CannObserv/processor#15).
-- **DERP appears only in the first seconds after a participant boots.**
-  Replicator's first `tailscale ping` after a boot went through DERP (sea) at
-  17-18 ms before the direct path formed at 1 ms, and the path was direct again
-  after each of four reboots. Watcher after its cold reboot at
-  2026-09-15 16:46Z: home DERP at 16:46:32, direct at 16:46:37 - the same second
-  as its first `PING` of the boot, which took 52 ms against 28 ms on an
-  established path. The first packets rode the relay, then the switch.
+**Accepted as the steady state** (operator, 2026-12-23, CannObserv/broker#219).
+exe.dev won't be asked about hairpinning or placement. The reasons:
 
-So a relay outage does nothing to a path that is already direct - direct packets
-do not touch it. What it can touch is a participant **booting during** the
-outage, whose first connection may be delayed while the path forms.
+- **The latency is small**: 1 to 2 ms by `tailscale ping`, above.
+- **The risk is a stall, and the consumer absorbs one.** One is on record, on
+  2026-12-22: replicator lost the broker for about a minute, first failed poll at
+  12:43:48Z, all six loops `recovered` by 12:44:48Z. Its own backoff reconnected
+  it, with no restart and no command in flight [replicator's claim]. This node's
+  server logged nothing and every other participant kept its connection. The
+  fault was on `co-replicator`'s relayed path; whether in the relay itself or at
+  that host's end is not known. `processor` was idle, so it neither confirms nor
+  rules out a relay-wide stall.
+- **It looks like a broker outage to the consumer**, so the bounds in the next
+  section apply: a longer one is a delay until a unit passes its bound.
 
-**Accepted**, because a delayed first connection is a failure every
-participant already absorbs at every broker restart: the 2026-09-10 `databases 1`
-window took this broker away for about two seconds and every group resumed at its
-exact position with nothing pending ([RESTART-WINDOW.md](RESTART-WINDOW.md)). The
-cost is a slower start, not a lost message. Revisit if a participant ever
-settles on a relayed path again - the table above would show it as a path that
-stops saying `direct`.
+Not measured: what a full outage of DERP `sfo` does to the two.
+
+**For the three direct paths** a relay outage does nothing once the path has
+formed, and forming takes seconds. At this node's reboot on 2026-12-23 its home
+relay came up at 18:37:10Z and all three were direct by 18:37:11Z. One of them
+booting *during* an outage may connect late.
+
+**Revisit on a second stall traced to the relay.** Settled already, so it isn't
+researched again:
+
+- **Held in reserve: a [Tailscale peer relay](https://tailscale.com/docs/features/peer-relay).**
+  One of our own VMs behind another address relays for the pair, with DERP as the
+  fallback and no service change. It needs `tailscale set --relay-server-port`
+  there and a tailnet grant. Untested: whether that UDP port is reachable through
+  exe.dev's NAT.
+- **Ruled out: exe.dev's [VM-to-VM integration](https://exe.dev/docs/integrations-vm-to-vm.md).**
+  It proxies HTTPS, not Redis over long-lived TCP, and goes through exe.dev's
+  edge, so it isn't direct either.
+- **No probe for "relayed".** It is the steady state, so it would never clear.
 
 ## Through a broker outage
 
