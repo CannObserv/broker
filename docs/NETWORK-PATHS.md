@@ -130,8 +130,9 @@ site, and only each participant's own host can retake them:
 | `processor`, redis-py | 4.5 ms (n 5, 4.1-9.5) | 0.51 ms (n 20, p95 0.66) | direct, old site, a NAT hairpin | 2026-10-03 18:45Z (CannObserv/broker#75) |
 | `archiver` | not taken | not taken | - | - |
 
-Warm, the relay costs replicator 3 to 4 times its old direct figure: about 1 to
-1.5 ms a round trip. The cold rows depend too much on the client to compare.
+Warm, replicator's round trip is 3 to 4 times its old direct figure, about 1 to
+1.5 ms more. The site changed with the path, so not all of that need be the
+relay. The cold rows depend too much on the client to compare.
 
 ### Why two paths are relayed
 
@@ -186,7 +187,7 @@ boot-time transient, which now holds only for the other three.
 **Accepted as the steady state** (operator, 2026-12-23, CannObserv/broker#219).
 exe.dev won't be asked about hairpinning or placement. The reasons:
 
-- **The latency is small**: 1 to 2 ms by `tailscale ping`, above.
+- **The latency is small**: p50 1 to 1.5 ms by `tailscale ping`, above.
 - **The risk is a stall, and the consumer absorbs one.** One is on record, on
   2026-12-22: replicator lost the broker for about a minute, first failed poll at
   12:43:48Z, all six loops `recovered` by 12:44:48Z. Its own backoff reconnected
