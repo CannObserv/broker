@@ -142,8 +142,8 @@ def test_service_names_its_bucket_and_key_and_reads_no_backup_env() -> None:
 
 
 def test_service_runs_as_its_own_user_with_no_capability() -> None:
-    """Not root, not the ``redis`` group - it holds WRITE on dump.rdb and on
-    /etc/redis - and not ``DynamicUser=``, which moves ``StateDirectory=`` under
+    """Not root, not the ``valkey`` group - it holds WRITE on dump.rdb and on
+    /etc/valkey - and not ``DynamicUser=``, which moves ``StateDirectory=`` under
     0700 /var/lib/private where the probe cannot read state.json (#22 B1)."""
     text = REPO_SERVICE.read_text()
     assert _directive(text, "User") == [USER]
@@ -272,7 +272,7 @@ def test_service_is_not_bound_to_the_broker() -> None:
     """The artifact is a file. A stopped broker still has a dump.rdb worth
     shipping, and binding to its unit would skip exactly that backup."""
     text = REPO_SERVICE.read_text()
-    # Either engine: the 7.0 unit stays installed through the soak (#85).
+    # Either engine's name: a binding is wrong whichever unit it names (#85).
     bound = re.findall(r"^(?:Requires|BindsTo)=.*\b(?:redis|valkey)-server\b.*$", text, re.M)
     assert not bound, bound
 
@@ -291,8 +291,8 @@ def test_the_probe_is_told_where_the_backup_state_lives() -> None:
 
 
 def test_the_user_is_static_and_in_no_supplementary_group() -> None:
-    """``id broker-backup`` lists no ``redis``, so the user cannot read
-    /var/lib/redis (0750 redis:redis) except through the unit's copy. On the
+    """``id broker-backup`` lists no ``valkey``, so the user cannot read
+    /var/lib/valkey (0750 valkey:valkey) except through the unit's copy. On the
     node only; ``useradd`` comes before the deploy that installs the unit."""
     require_broker_node()
     try:

@@ -91,7 +91,7 @@ def test_no_runbook_hands_redis_cli_a_credential_bearing_flag() -> None:
 
 def test_the_flag_pattern_reads_both_engines_clis() -> None:
     """valkey-cli is the node's CLI since #85's window and takes the same
-    ``-u``/``-a``/``--pass``; redis-cli stays until the soak removes redis-tools."""
+    ``-u``/``-a``/``--pass``; redis-cli stays, since a pasted older line still names it."""
     for cli in ("redis-cli", "valkey-cli"):
         assert CREDENTIAL_FLAG.search(f'{cli} -u "$BROKER_REDIS_URL" PING')
         assert CREDENTIAL_FLAG.search(f"{cli} --user acladmin -a x PING")

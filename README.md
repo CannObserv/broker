@@ -194,7 +194,8 @@ Onboarding and credential history since, moved from AGENTS.md's *Related*
   key for both engines) landed in #102; P3 (unit, paths, CLI) and P4
   (`+client|setinfo` for the five clients that send it) rode the window. The
   7.0 packages stayed installed and stopped through the soak, and were removed
-  2026-12-02 after its restore rehearsal; `/var/lib/redis` stays one more cycle.
+  2026-12-02 after its restore rehearsal. Their data, config and logs stayed
+  until CannObserv/broker#156's purge.
 
 ## What stayed in archiver
 

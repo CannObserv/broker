@@ -1,6 +1,6 @@
 """The per-service ACL users must parse, and must say what CannObserv/broker#2 decided.
 
-The file is `deploy/redis-acl.conf`, installed as `/etc/redis/users.acl`. These
+The file is `deploy/redis-acl.conf`, installed as `/etc/valkey/users.acl`. These
 tests exist because every mistake this file can make is quiet:
 
 - **A syntax error is a cutover-window discovery.** `aclfile` is an immutable

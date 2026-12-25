@@ -2,9 +2,9 @@
 
 Valkey ships ``valkey-server`` and no ``redis-server``, its compat package
 included, so a lookup of ``redis-server`` alone would skip every throwaway-server
-test on the node after the swap. During the window's soak both packages are
-installed, and only the unit that is running says which engine the node is:
-the tests judge that one, never the first binary found.
+test on the node after the swap. With both packages installed, as from #85's
+window to the end of its soak, only the unit that is running says which engine
+the node is: the tests judge that one, never the first binary found.
 
 Every case here runs against stand-ins on a ``PATH`` of the test's own - a
 ``systemctl`` and the two server binaries as shell scripts - so it needs neither
@@ -52,7 +52,7 @@ def _host(monkeypatch, tmp_path: Path, *, installed: tuple[str, ...], active: st
 
 @pytest.mark.parametrize("active", ["valkey-server", "redis-server"])
 def test_with_both_installed_the_active_unit_decides(monkeypatch, tmp_path, active) -> None:
-    """The soak: both packages installed, one running. ``redis-server`` first
+    """As through #85's soak: both packages installed, one running. ``redis-server`` first
     would judge Redis while the node runs Valkey."""
     bin_dir = _host(
         monkeypatch, tmp_path, installed=("redis-server", "valkey-server"), active=active
