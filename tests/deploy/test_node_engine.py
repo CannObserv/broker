@@ -140,3 +140,15 @@ def test_the_incident_doc_names_what_was_preserved() -> None:
         "root:root",
     ):
         assert f"`{name}`" in doc, name
+
+
+def test_the_disk_doc_says_the_preserved_files_are_kept() -> None:
+    """Whoever frees space reads HOST-DISK.md, not a September incident, and a
+    ``redis`` directory on a node with no Redis reads as residue (#156)."""
+    doc = (REPO_ROOT / "docs" / "HOST-DISK.md").read_text()
+    rows = [
+        ln for ln in doc.splitlines() if ln.startswith("| `/var/backups/redis-incident-20260910/`")
+    ]
+    assert len(rows) == 1, rows
+    assert "never prune" in rows[0]
+    assert "(INCIDENT-2026-09-10.md)" in rows[0]
