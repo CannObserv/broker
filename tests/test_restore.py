@@ -204,7 +204,7 @@ def test_write_digests_leaves_nothing_when_the_write_fails(tmp_path, monkeypatch
 
 def test_write_digests_refuses_anything_but_service_digest_lines(tmp_path) -> None:
     """The bucket is not trusted to have been written by this job alone. A
-    plaintext or a node user's line is refused before it reaches /etc/redis."""
+    plaintext or a node user's line is refused before it reaches /etc/valkey."""
     dest = tmp_path / "broker-acl-passwords"
     body = DIGESTS + b"__ACLADMIN_PW_SHA256__=" + b"a" * 64 + b"\n"
     with pytest.raises(RestoreError):

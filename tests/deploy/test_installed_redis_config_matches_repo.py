@@ -44,8 +44,8 @@ by reading the live values back; each participant's ``check_redis_floor.sh``
 reads ``maxmemory`` at its own service start, warn-only; and the bus-health
 probe reports ``maxmemory 0`` as a finding every tick.
 
-``/etc/redis/redis.conf`` itself is deliberately **not** compared here: it is
-``0640 redis:redis`` and holds ``requirepass``, which the install mints and
+``/etc/valkey/valkey.conf`` itself is deliberately **not** compared here: it is
+``0640 valkey:valkey`` and holds ``requirepass``, which the install mints and
 which is nobody's password since CannObserv/broker#52 - but a value a test
 reads is a value a failure can print. The live-config test asserts the same
 content through ``CONFIG GET`` instead, which catches more.
@@ -154,9 +154,8 @@ def test_tracked_config_closes_the_database_index_axis() -> None:
 
 def test_tracked_config_loads_valkeys_own_aclfile() -> None:
     """Valkey's packaged unit writes only under ``/etc/valkey`` (its
-    ``ReadWriteDirectories=``), so ``ACL SAVE`` has nowhere else to go, and the
-    7.0 file under ``/etc/redis`` stays as a rollback left it: it must never
-    carry ``+client|setinfo``, which 7.0 refuses whole (CannObserv/broker#85)."""
+    ``ReadWriteDirectories=``), so ``ACL SAVE`` has nowhere else to go
+    (CannObserv/broker#85)."""
     assert parse_directives(REPO_REDIS_CONF.read_text()).get("aclfile") == "/etc/valkey/users.acl"
 
 

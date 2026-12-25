@@ -2397,7 +2397,7 @@ class TestHostConfigs:
 
     def test_a_derived_config_changed_since_the_previous_release_is_a_note(self, world):
         """redis.conf.broker is appended with a minted requirepass, redis-acl.conf
-        rendered with digests, under /etc/redis that exedev cannot read: compared
+        rendered with digests, under /etc/valkey that exedev cannot read: compared
         with the release live ran, never with the installed file."""
         world.push({"redis.conf.broker": "maxmemory 512mb\n", "redis-acl.conf": "user a on\n"})
         assert_ok(world.run())

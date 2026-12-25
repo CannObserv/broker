@@ -5,24 +5,27 @@ Ubuntu's ``valkey-server`` co-installs with ``redis-server`` and renames
 everything: ``valkey-server.service``, ``/etc/valkey/valkey.conf``,
 ``/var/lib/valkey``, ``User=valkey``, ``valkey-cli``. The compat package that
 would keep some ``redis-*`` names is never installed (it removes the 7.0 server
-and moves ``/var/lib/redis``). Through the soak the 7.0 packages stay installed
-and stopped, so a stale ``/etc/redis`` path still resolves - to a file the
-running engine never reads. That is the drift this module exists to catch: a
-command that succeeds against the wrong engine.
+and moves ``/var/lib/redis``). The 7.0 packages were removed 2026-12-02, and
+their data, config and logs go with #156's purge. A stale ``/etc/redis`` path
+then names nothing, or on a node where 7.0 was reinstalled, a file the running
+engine never reads. That is the drift this module exists to catch: a command
+aimed at the wrong engine.
 
 Scanned: every non-comment line of ``deploy/`` (the README aside, whose commands
 sit in code blocks), of ``scripts/deploy.sh`` and of the patching knob; and the
 code blocks of every runbook. Not scanned: the record of what was run before the
 window - the 2026-09-10 incident, ``docs/archive/``, ``docs/plans/``, and the
 one-time reap in ``docs/CONSUMER-REGISTRATIONS.md`` - whose commands are history,
-not instructions. A rollback to 7.0 is #85's own plan, on the issue, not a
-runbook here: it ends with the soak.
+not instructions. A rollback to 7.0 was #85's own plan, on the issue, not a
+runbook here: it ended with the soak.
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+
+from tests.deploy.conftest import ACL_FILE, DEPLOY, NODE_MARKERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -109,3 +112,31 @@ def test_the_scan_reads_what_it_claims() -> None:
     assert {"deploy.sh", "patching-hosts", "broker-backup.service"} <= {
         p.name for p in _config_files()
     }
+
+
+def test_no_node_marker_is_the_retired_engines() -> None:
+    """A marker the purge removes stops saying "this is the node" without a
+    word: the other markers carry it until one of them goes too (#156)."""
+    assert not [str(m) for m in NODE_MARKERS if RETIRED.search(str(m))]
+
+
+def test_the_acl_header_names_the_file_the_config_loads() -> None:
+    """The header is a comment, so the scan above passes over it, and it is the
+    first thing an operator rebuilding the ACL reads (#156)."""
+    (aclfile,) = re.findall(r"^aclfile (\S+)$", (DEPLOY / "redis.conf.broker").read_text(), re.M)
+    header = ACL_FILE.read_text().split("\n#\n# `aclfile` is an IMMUTABLE", 1)[0]
+    assert f"# INSTALL: {aclfile}, " in header
+    assert not RETIRED.search(header)
+
+
+def test_the_incident_doc_names_what_was_preserved() -> None:
+    """Kept by decision, outside every package's paths, so nothing else says
+    what the directory is or that it is not residue (#156)."""
+    doc = (REPO_ROOT / "docs" / "INCIDENT-2026-09-10.md").read_text()
+    for name in (
+        "/var/backups/redis-incident-20260910/",
+        "appendonlydir.preserved/",
+        "dump.rdb.preserved",
+        "root:root",
+    ):
+        assert f"`{name}`" in doc, name

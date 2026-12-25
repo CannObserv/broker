@@ -174,8 +174,8 @@ def engine_binary() -> str | None:
     """The server binary the throwaway servers run: the engine the node runs.
 
     ``BROKER_TEST_ENGINE`` first, which must be an executable file or the run
-    fails naming it. Then the binary behind the active engine unit: during the
-    window's soak both packages are installed, and only the running unit says
+    fails naming it. Then the binary behind the active engine unit: with both
+    packages installed, as through #85's soak, only the running unit says
     which engine the node is. With none running (off the node,
     or between one engine's stop and the other's start), ``redis-server`` from
     ``PATH``, and ``valkey-server`` only where it is absent. Never simply the
@@ -391,7 +391,7 @@ NODE_MARKERS = (
     Path("/etc/broker"),
     Path("/etc/systemd/system/broker-bus-health.service"),
     Path("/etc/systemd/system/broker-backup.service"),
-    Path("/etc/systemd/system/redis-server.service.d/broker.conf"),
+    Path("/etc/systemd/system/valkey-server.service.d/broker.conf"),
 )
 
 #: The link ``scripts/deploy.sh`` switches, and the probe's ``WorkingDirectory=``
