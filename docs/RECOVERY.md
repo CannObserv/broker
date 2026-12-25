@@ -458,6 +458,6 @@ unit takes the key as a credential, as the `broker-backup` user *Install* makes 
   checklist rather than a discovery.
 - The participants' own state. Their databases and stores are theirs.
 - Losing the *path* to the node rather than the node. The tailnet relay (DERP)
-  is a third-party dependency, measured as a boot-time transient and accepted:
+  is a third-party dependency, two participants' steady state, and accepted:
   [NETWORK-PATHS.md](NETWORK-PATHS.md), *Risk: the tailnet relay (DERP) -
   accepted*.
