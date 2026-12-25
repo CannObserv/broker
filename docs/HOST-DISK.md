@@ -20,7 +20,7 @@ Measured 2026-10-25, after the 2026-10-24 cleanup (`/` at 71%, 5.6 GB free):
 | `/srv/broker/releases` | 441 MB | `scripts/deploy.sh` keeps five |
 | `~/.npm`, `~/.cache` (uv) | 1.2 GB, 913 MB | the GC's `npx`, `npm-cache` and `uv` (`uv cache prune` only) |
 | `/tmp/claude-1000` | 676 MB | agent scratchpads; a reboot clears `/tmp` |
-| `/var/lib/valkey` | 69 MB on 2026-12-25: a 61 MB AOF near its 64 MB rewrite, and the RDB | `maxmemory` ([MEMORY-PROTECTION.md](MEMORY-PROTECTION.md)) |
+| `/var/lib/valkey` | a cycle: the AOF grows to its 64 MB rewrite, then drops to its base; 69 MB with the RDB on 2026-12-25, near the top | `maxmemory` ([MEMORY-PROTECTION.md](MEMORY-PROTECTION.md)) |
 
 ## What the editor prunes itself
 
