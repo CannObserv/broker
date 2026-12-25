@@ -6,8 +6,8 @@ everything: ``valkey-server.service``, ``/etc/valkey/valkey.conf``,
 ``/var/lib/valkey``, ``User=valkey``, ``valkey-cli``. The compat package that
 would keep some ``redis-*`` names is never installed (it removes the 7.0 server
 and moves ``/var/lib/redis``). The 7.0 packages were removed 2026-12-02, and
-their data, config and logs go with #156's purge. A stale ``/etc/redis`` path
-then names nothing, or on a node where 7.0 was reinstalled, a file the running
+#156 purges their data, config and logs. After it a stale ``/etc/redis`` path
+names nothing; until it, or after a reinstall, it names a file the running
 engine never reads. That is the drift this module exists to catch: a command
 aimed at the wrong engine.
 
