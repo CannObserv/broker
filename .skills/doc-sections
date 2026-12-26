@@ -2,5 +2,5 @@
 # tailoring one and not the other prints a note on every hit (skills#284).
 AGENTS.md: Environment & Tooling, Rules, Layout, Agent Skills, Detail Docs
 README.md: Provenance, Development
-deploy/README.md: the changed artifact's own section, and Deploying
+deploy/README.md: the file table, Install and Deploying; the ACL's, the memory drop-ins' and the units' own sections are docs/ACL-GRANTS.md, docs/MEMORY-PROTECTION.md and docs/NODE-UNITS.md
 docs/SKILLS.md: Inventory, for a link under skills/
