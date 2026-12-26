@@ -4,7 +4,9 @@ What the bus-health probe watches, the per-stream contracts it holds each stream
 to, and what it cannot see. Which stream is which, who produces and consumes it,
 and who drains its DLQ is [STREAMS.md](STREAMS.md) - including the table whose
 `Health primitive` column this file expands. Its `Producer durability under OOM`
-column is expanded in [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md); the probe's
+column, and what the cap does to the producers, is
+[MEMORY-PROTECTION.md](MEMORY-PROTECTION.md); a consumer that stopped reading is
+[UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md); the probe's
 `backup` and `persistence` findings are [RECOVERY.md](RECOVERY.md)'s; the drain
 roles and procedure are [DLQ-DRAINING.md](DLQ-DRAINING.md), and the loss checks [LOSS-DETECTION.md](LOSS-DETECTION.md).
 How the checks came to be shaped as they are:
@@ -12,10 +14,8 @@ How the checks came to be shaped as they are:
 
 ## Per-stream monitoring contracts
 
-The `info.changes` row's `Health primitive` cell in [STREAMS.md](STREAMS.md) spent a while naming a primitive that did not
-exist; CannObserv/archiver#112 (badge + journald line) and the bus-health probe
-below closed that gap. Left as a reminder of the failure class: a health column an
-operator would assume is wired up must either be real or carry a ⚠️.
+A health column in [STREAMS.md](STREAMS.md) that an operator would assume is
+wired up must be real or carry a ⚠️ (CannObserv/archiver#112).
 
 **`content.fetch-policy` is monitoring-blind to consumer-group lag, and always
 will be (CannObserv/archiver#128 / cannobserv#285).** Every worker needs every message, so
@@ -103,21 +103,13 @@ Per tick it probes:
 - last-entry age for the groupless streams (15 min for the two `*/5` LWW
   streams; 2h for `info.registry`'s hourly snapshot, skipped while the stream
   is empty - the corpus-size guard);
-- the `pending` count of **all fourteen** consumer groups on the node -
-  `archiver.revisions`, `archiver.artifacts`, `watcher.blobs`,
-  `replicator.fetch`, `replicator.replicate`, the processing pair's
-  `processor.process` and `watcher.derived` (CannObserv/broker#62, #75),
-  `replicator.persist` (CannObserv/broker#64), `provisioner.revisions`
-  (CannObserv/broker#78), `content.revisions`' second group, and the
-  headless-Watcher pair's `archiver.watch-events` and `watcher.watch-check`
-  (CannObserv/broker#93), `replicator.capture` (CannObserv/broker#114) and
-  `replicator.media` and `archiver.derived` (CannObserv/broker#185), each
-  declared before its ends ship - WARN on non-zero across two consecutive
-  ticks, with the count carried in `StateDirectory=broker-bus-health`.
+- the `pending` count of **all fourteen** consumer groups on the node, those
+  [STREAMS.md](STREAMS.md)'s table names - WARN on non-zero across two
+  consecutive ticks, with the count carried in `StateDirectory=broker-bus-health`.
   `provisioner.revisions`, `processor.process` and `replicator.media` take an
   entry age instead (*Pending age* below). Nobody else watches these groups,
   and this is the one place that can;
-- **a consumer group that does not exist** on one of those ten streams
+- **a consumer group that does not exist** on a stream that carries one
   (`group-missing`) - absent from the stream's `XINFO GROUPS` reply, so its lag
   cannot be read at all and a stalled consumer is invisible to the rule above.
   WARN on **every** tick it is absent, with no two-tick grace: nothing about it
@@ -141,12 +133,10 @@ Per tick it probes:
     ([LOSS-DETECTION.md](LOSS-DETECTION.md)).
 
   Only a stream that exists is checked - one nothing has written yet is
-  dormant, not a fault. As of 2026-12-23 no stream with a group is dormant, and
-  `content.process` never was: `processor ensure-group`
-  created it and `processor.process` on 2026-10-02, ahead of Watcher's first
-  command (CannObserv/broker#75), so on that stream "Processor is down" is the
-  undelivered age, not this finding - and a stream the probe reads without a group
-  cannot trip it: `info.changes` until its consumer exists, and the config/state
+  dormant, not a fault. None is, as of 2026-12-23. `content.process` had its
+  group ahead of its first command (CannObserv/broker#75), so there "Processor is
+  down" is the undelivered age, not this finding. A stream the probe reads
+  without a group cannot trip it: `info.changes` until its consumer exists, and the config/state
   streams, where `StreamCheck` refuses a group at import time. A missing group
   records no pending count, so when it comes back its two-tick rule starts
   again from zero. A group declared **dormant until seen**
@@ -194,20 +184,14 @@ old combined probe stayed in archiver with the table it queries.
 abstention, installed-copy parity, and what the unit inherits (broker#37).
 
 **A fault is the tick's set of `check:subject`** (CannObserv/broker#84), sent as
-the check-in's `metadata.fault`: co-status reports a run of `alert`s once (a
-daily reminder pending CannObserv/status#39), and a
+the check-in's `metadata.fault`: co-status reports a run of `alert`s once, then
+daily (CannObserv/status#39), and a
 changed set at once - a finding added *or* cleared, so the operator hears a
 fault shrink too. Never the message, which moves every tick. A subject must name
 a thing, never a reading of it; a test pins every `Finding` site to that, and
 `persistence` names its INFO field so a failing AOF write is not hidden behind an
 open overdue save. `backup:rdb`'s never/failed/stale are one fault: one missing
-backup. Wire contract: [deploy/README.md](../deploy/README.md).
-
-## A consumer that stopped reading
-
-Why a pending count cannot see a consumer that stopped calling
-`XREADGROUP`, and what the probe compares instead, are
-[UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md).
+backup. Wire contract: [NODE-UNITS.md](NODE-UNITS.md).
 
 ## Pending age - a consumer that holds entries on purpose
 
@@ -247,20 +231,6 @@ Read from `XINFO STREAM <stream> FULL`, which lists each group's pending
 entries oldest first, ten at most, inside `brokeradmin`'s `+xinfo` - no new
 grant.
 Only on a tick where the group's `XINFO GROUPS` row shows something pending.
-
-## Behaviour under the `noeviction` cap
-
-What the cap does to the producers when it is reached, and why the policy
-beside it is `noeviction`, are [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md).
-The probe's own two checks on them - the 75% warning and the
-`eviction-policy` finding - are in *The bus-health probe* above.
-
-## Detecting loss - the one check that is not an upper bound
-
-Why `entries-added` going backwards is the one check here that is not a
-ceiling, the cheaper rule for never-trimmed streams and the precise `info.registry`
-one beside it, and the baselines carried between runs:
-[LOSS-DETECTION.md](LOSS-DETECTION.md).
 
 ## Mirrored constants - the cost of the repo split
 

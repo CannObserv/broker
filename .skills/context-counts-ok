@@ -8,6 +8,7 @@
 # missed republish and not two" went with broker#45, which closed the gap it
 # described.
 
+# 2026-12-26 re-judged (#230): ten since `content.media` joined.
 # 2026-11-10 re-judged (#139 curation): the rule names all nine streams in the
 # sentence after it; "four joined it" left the file, so its entry went with it.
-AGENTS.md :: enumerated :: No retention opinion on the nine `content.*` streams
+AGENTS.md :: enumerated :: No retention opinion on the ten `content.*` streams
