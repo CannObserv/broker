@@ -138,9 +138,10 @@ runs it: [CI.md](CI.md), *Dependabot* (#150).
   runs held for approval (`action_required`, no jobs), and a required check
   never reports. A second job, `start-checks`, approves the runs held on the
   commit `measure` pushed: its token holds `actions: write` alone, with no
-  checkout and no secret. A refused approval fails the cadence run. A check
-  still waiting is a human's: approve the held runs, push to the branch, or
-  close and reopen the PR.
+  checkout and no secret. A refused approval fails the cadence run. The job
+  also runs when `measure` fails after its push (#228); green doesn't prove
+  checks started, so read the PR's own. A check still waiting is a human's:
+  approve the held runs, push to the branch, or close and reopen the PR.
   If it shows a conflict, dispatch the workflow: its merge has every driver.
 - **The merge drivers are per clone.** `.gitattributes` names two drivers git
   does not have built in, and git config isn't versioned. Without them the
