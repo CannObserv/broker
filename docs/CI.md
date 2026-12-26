@@ -215,7 +215,7 @@ the lock. cannobserv's publish reads each upload back under its local sha256
 (cannobserv#554).
 
 **A pre-#144 commit is refused, and built only by its own `deploy.sh`.** Its
-lock names `.wheelhouse`, which this deploy no longer syncs:
+lock names `.wheelhouse`, which `scripts/deploy.sh` no longer syncs:
 `refused <sha12>: its uv.lock resolves co-core from ./.wheelhouse (before #144)`,
 journaled, before any sync. A kept release is reused and never rebuilt, so a
 rollback to one needs nothing. One no longer kept is built from a worktree of
