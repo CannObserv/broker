@@ -3,9 +3,9 @@
 The gap this closes was named as unfixable in the test it sits beside: file
 parity cannot see a broker whose running config was changed by ``CONFIG SET``,
 which is precisely how the cap is meant to be applied without a restart
-(``deploy/README.md``, "Changing the cap"). ``CONFIG SET`` is not persisted, so
-it can drift the running broker from the tracked file in either direction and no
-comparison of files can tell.
+(``docs/MEMORY-PROTECTION.md``, "Changing the cap"). ``CONFIG SET`` is not
+persisted, so it can drift the running broker from the tracked file in either
+direction and no comparison of files can tell.
 
 Reading the values back through ``CONFIG GET`` catches both directions at once.
 It runs as ``acladmin``, the one user holding ``+config|get`` since

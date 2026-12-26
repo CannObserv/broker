@@ -512,7 +512,7 @@ def test_the_node_holds_no_plaintext_for_any_user(node_passwords) -> None:
         f"{node_passwords} holds plaintext for {found}, live or commented out. The operator "
         "users authenticate from /etc/credstore.encrypted/ and the rest from off the node, "
         "and a commented secret is not a rollback; replace each line with "
-        '__<USER>_PW_SHA256__=<its digest> (deploy/README.md, "Changing a grant").'
+        '__<USER>_PW_SHA256__=<its digest> (docs/ACL-GRANTS.md, "Changing a grant").'
     )
 
 
@@ -531,7 +531,7 @@ def test_the_nodes_passwords_file_names_only_declared_users(node_passwords) -> N
     assert not named - set(TRACKED_USERS), (
         f"{node_passwords} holds a line for {sorted(named - set(TRACKED_USERS))}, which "
         f"{ACL_FILE.name} does not declare. Delete it with the user "
-        '(deploy/README.md, "Removing a user").'
+        '(docs/ACL-GRANTS.md, "Removing a user").'
     )
 
 

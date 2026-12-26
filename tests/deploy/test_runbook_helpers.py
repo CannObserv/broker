@@ -54,7 +54,7 @@ COPIES = {
     "docs/NODE-CREDENTIALS.md": 2,  # the canonical block, and the rotation's own
     "docs/RECOVERY.md": 1,
     "docs/RESTART-WINDOW.md": 1,
-    "deploy/README.md": 1,
+    "docs/ACL-GRANTS.md": 1,
 }
 
 #: What a stub records for a command that changes something.

@@ -30,7 +30,7 @@ the runbook inside its context budget. History: nothing here is a step to run.
   37 keys. Every field the object's metadata carries matched the state file.
   The 27 keys with TTLs are `redis-check-rdb`'s `expires` line, which neither
   carries.
-- **16:34 UTC, a second run.** `unchanged`: the 412 that RECOVERY's *Why
+- **16:34 UTC, a second run.** `unchanged`: the 412 that NODE-UNITS' *Why
   create-only* predicts, observed - not a 403 from the missing `delete`.
 - **16:35 UTC, the restore.** `restore --latest` staged that object on a
   scratch directory; `redis-check-rdb` passed and the base's sha256 matched the
@@ -69,3 +69,11 @@ the runbook inside its context budget. History: nothing here is a step to run.
   The #108 unit's shape then wrote `state.json` as root into the directory the
   first left `broker-backup`'s: the chown a switch back needs. Both runtime
   directories were gone after the runs.
+
+## What broker#4 had backwards
+
+From *The trap*, moved out in CannObserv/broker#230:
+
+broker#4 said a restored snapshot "needs the AOF directory removed for it to
+be read at all". It is the other way round, and the difference is an empty
+broker that looks like a successful restore.

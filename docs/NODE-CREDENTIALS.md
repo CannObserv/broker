@@ -171,11 +171,59 @@ The rest of the cutover - the passwords, the dry run, each service onto its own
 user, and *What `CONFIG GET requirepass` does not tell you* - is
 [ACL-CUTOVER.md](ACL-CUTOVER.md).
 
+## Environment
+
+`/etc/broker/.env` (`root:exedev`, `0640`) carries:
+
+- `BROKER_REDIS_URL` - what the probe connects to:
+  `redis://brokeradmin@localhost:6379/0`, **the user alone**. The password is
+  the unit's `LoadCredentialEncrypted=` credential (broker#52), and a password
+  put back here would override it - redis-py lets the URL win - and be readable
+  by the account again; `tests/deploy/test_bus_health_units.py` reads this file
+  for one, verdict only. The username is
+  load-bearing twice over: the empty-username form means `default`, which is
+  disabled since 2026-09-10, and even while it worked it **failed** for
+  `redis-cli`, which sends a two-argument `AUTH "" <password>`, so every shell
+  tool degraded silently while the services looked green
+  (CannObserv/archiver#195). `localhost` rather than `broker`, because this
+  probe runs *on* the broker and `redis.conf` binds loopback as well as the
+  tailnet address, deliberately.
+Nothing else. `GOOGLE_APPLICATION_CREDENTIALS`, the `co-pypi-reader` key's
+path for the wheelhouse sync #144 retired, was removed from the node's file
+2026-11-12: `scripts/co-pypi.sh` names its own key. The unit still unsets it, so
+putting it back ([CI.md](CI.md), *A pre-#144 commit*) reaches no probe; the
+probe runs a release whose venv was resolved at build, so nothing resolves at
+start (CannObserv/broker#37, #107).
+
+The probe holds **no** database credential, joins **no** consumer group, and
+inherits no variable from `/etc/broker/.env` that it does not read. All three
+are asserted by `tests/deploy/test_bus_health_units.py`; the last one against
+the live file, so a variable added there on the node fails it.
+
+`/etc/broker/status.env` (`0400 root:root`, **optional**) carries the check-in
+credential - see [NODE-UNITS.md](NODE-UNITS.md), *The co-status check-in*.
+
+`/etc/broker/status-checkin.key` (`0400 root:root`) carries the same key alone,
+for the drift check's `LoadCredential=` - see [NODE-UNITS.md](NODE-UNITS.md),
+*The drift check*.
+
+`/etc/broker/backup.env` (`0400 root:root`) carries `BROKER_BACKUP_BUCKET` and
+the `GOOGLE_APPLICATION_CREDENTIALS` path of the **writer** key. Every
+`restore` in [RECOVERY.md](RECOVERY.md) reads it as root, and
+so does the #108 backup unit a switch back restores. The current unit reads no
+env file (#109): it names the bucket itself and takes the key as a
+credential, so the file keeps naming the key's own path. Not in
+`/etc/broker/.env`, and the reason cuts both ways: that file is readable by
+`exedev`, which must not hold a credential that can write to the backup
+bucket; and the backup must not inherit a Redis URL it has no use for.
+`BROKER_BACKUP_PREFIX` is optional and defaults to the hostname; the unit
+takes it from a drop-in, `sudo systemctl edit broker-backup.service`.
+
 ## Loading the helpers
 
 `cred` and `rcli`, for a read outside a runbook: the operator's, or an agent's.
 Each runbook that needs them carries its own copy - RESTART-WINDOW.md,
-RECOVERY.md step 4, deploy/README.md, and the rotation above - so each stays
+RECOVERY.md step 4, ACL-GRANTS.md, and the rotation above - so each stays
 copy-paste whole on a rebuilt node. `tests/deploy/test_runbook_helpers.py` holds
 every copy byte-identical to the one below.
 

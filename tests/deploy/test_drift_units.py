@@ -27,7 +27,7 @@ from tests.deploy.conftest import (
 _REPO = Path(__file__).resolve().parents[2]
 REPO_SERVICE = _REPO / "deploy" / "broker-drift.service"
 REPO_TIMER = _REPO / "deploy" / "broker-drift.timer"
-README = _REPO / "deploy" / "README.md"
+NODE_UNITS = _REPO / "docs" / "NODE-UNITS.md"
 INSTALLED_SERVICE = Path("/etc/systemd/system/broker-drift.service")
 INSTALLED_TIMER = Path("/etc/systemd/system/broker-drift.timer")
 #: co-broker-drift, tenant co-broker (CannObserv/status#51). Not a secret.
@@ -147,10 +147,10 @@ def test_timer_is_hourly_and_starts_after_boot() -> None:
     assert _directive(text, "WantedBy") == ["timers.target"]
 
 
-def test_the_readme_runbook_names_the_units_monitor() -> None:
-    """The transient --test-alert copies the unit's Environment=, and the README
+def test_the_runbook_names_the_units_monitor() -> None:
+    """The transient --test-alert copies the unit's Environment=, and NODE-UNITS
     quotes the id beside it for reading co-status back: one id, everywhere."""
-    section = README.read_text().split("\n## The drift check", 1)[1].split("\n## ", 1)[0]
+    section = NODE_UNITS.read_text().split("\n## The drift check", 1)[1].split("\n## ", 1)[0]
     ids = set(re.findall(r"\b01[0-9A-HJKMNP-TV-Z]{24}\b", section))
     assert ids == {MONITOR}
 

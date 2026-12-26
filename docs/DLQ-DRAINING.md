@@ -140,3 +140,47 @@ The disposal primitive is `XDEL <queue> <id>`, per entry. It is deliberately not
 CannObserv/broker#12 and which takes every *other* entry with it - on a queue
 that reached 110, emptying it to remove one triaged frame destroys 109 audits
 nobody did. `XTRIM` stays granted for the retention trims in the [STREAMS.md](STREAMS.md) table.
+
+## DLQ evidence
+
+The probe writes captured DLQ entries to
+`/var/lib/broker-bus-health/dlq-evidence/<topic>/<last-id>.json`, inside the
+unit's `StateDirectory`. That is the "back up" step of the drain runbook, done
+on the tick that first sees a non-resting queue rather than by an operator
+under time pressure. Delete a topic's dumps once its triage is finished; the
+high-water mark is read back from the filenames, so deleting them correctly
+re-arms capture rather than leaving a gap. 
+
+The **disposal** step is `XDEL <queue> <id>`, per entry, and since broker#12
+each named drainer can do it for its own queues without an operator - a
+selector, `(+xdel ~<its own>.dlq)`, which cannot reach the stream the queue
+copies from. The operator's `acladmin` holds `(+xdel +xtrim ~*.dlq)` as the
+backstop for a queue nobody claimed - `brokeradmin`'s until broker#52, which left
+the probe unable to delete anything. `+xtrim` joined that selector in broker#14,
+having been a root grant riding `~*`, where the one identity that can see every
+stream on the instance could also cap any of them. Before that the only tool was `XTRIM MAXLEN 0`, which empties
+the queue: on one that has reached 110 entries, removing a single triaged frame
+took the other 109 with it.
+
+**Capture and disposal have a 10-minute gap between them, and what closes it is
+a counter rather than a faster tick** (broker#13). Capture happens on a probe
+tick, so an entry written and deleted inside one interval leaves no dump - and
+depth cannot see it either, because the queue is empty at both observations. The
+probe therefore records each queue's `entries-added`, which is monotonic and
+survives `XDEL`: a counter that advanced by more than the depth accounts for
+means entries passed through unseen, and the probe says so (`dlq-unobserved`).
+It reports a **floor**, `added - <last tick's added> - depth`, not a count -
+depth can include entries captured on an earlier tick, so subtracting it can
+only understate. The baseline is the `@entries-added/<queue>` key in
+`StateDirectory=broker-bus-health`; no baseline (first tick after a deploy, or a
+lost state file) means no comparison and no finding.
+
+The payloads are still gone; what the check buys is that their *existence*
+cannot be. The queue's **identity** going is a different and worse finding, and
+it is reported under the same name the declared streams use, `stream-reset` -
+one condition should not need two names in an alert rule. It arrives two ways:
+`entries-added` going backwards, which only happens when the stream was deleted
+and recreated, and the key being **absent** from a tick's scan after a tick that
+had it. Both mean any evidence dump still on disk describes a queue that no
+longer exists. Disposal never does this: `XDEL` and `XTRIM MAXLEN 0` both leave
+the key behind.

@@ -194,14 +194,44 @@ table: `uv.lock` holds each file's sha256 as the index served it.
   never does). `scripts/co-pypi.sh <uv command>` mints a one-hour token with
   `scripts/co_pypi_token.py` and execs the command with the pair set. It starts
   from an allowlisted environment, so a sourced `.env`'s PATs reach neither uv.
-  `scripts/deploy.sh` runs each build's sync through it (deploy/README.md,
-  *Environment*); a dev tree runs its own syncs and every `uv lock` the same way
+  `scripts/deploy.sh` runs each build's sync through it (below); a dev tree runs its own syncs and every `uv lock` the same way
   (AGENTS.md). Its one dependency, `google-auth`, is the lock's `co-pypi` group,
   from PyPI, run `--frozen`.
 
 A mint that fails names the key path and the exception, never the token. A
 `401` from the index with a token set is the SA's binding on the repository;
 without one, a uv command that should have gone through the wrapper.
+
+**No unit resolves anything** (#144): only a build does. A key that mints
+nothing fails that build before anything switched.
+
+**A locked file is held to the sha256 the index served** (CannObserv/broker#125,
+#144). `uv.lock` records one per co-core file and `uv sync --locked` refuses a
+download that misses it, which retired #125's hand-kept
+`[tool.broker.wheelhouse-sha256]` table; 0.37.1's index digests equalled the
+table's, read 2026-11-12. #125's limit stands: a digest is what the index served
+at lock time, so it stops a later swap, local or in transit, not one made before
+the lock. cannobserv's publish reads each upload back under its local sha256
+(cannobserv#554).
+
+**A pre-#144 commit is refused, and built only by its own `deploy.sh`.** Its
+lock names `.wheelhouse`, which this deploy no longer syncs:
+`refused <sha12>: its uv.lock resolves co-core from ./.wheelhouse (before #144)`,
+journaled, before any sync. A kept release is reused and never rebuilt, so a
+rollback to one needs nothing. One no longer kept is built from a worktree of
+its own commit, by that commit's `scripts/deploy.sh`, which syncs the wheelhouse
+with the key path from `/etc/broker/.env`: add
+`GOOGLE_APPLICATION_CREDENTIALS=/etc/broker/co-pypi-reader.json` back for that
+build, and remove it after.
+
+**Google's TLS trust is certifi's bundle, not the system store** (CannObserv/broker#124).
+The backup, the restore and the co-pypi token mint reach Google over `requests`, which
+verifies against the venv's `certifi`, so a system-store remediation such as
+exe.dev's for eMudhra never reaches them. A CA distrust there is
+`uv lock --upgrade-package certifi` and a deploy; `pyproject.toml`'s
+`constraint-dependencies` floor holds it through a re-lock, and
+`tests/test_tls_trust.py` checks it. The drift check's `urllib` reads the system
+store.
 
 **The scripts are the shared co-pypi set** (#190): `deploying-releases`' version
 3 (gregoryfoster/skills#632, gregoryfoster/skills#652,

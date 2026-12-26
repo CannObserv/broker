@@ -9,7 +9,7 @@ installing the ACL file), the symptom playbook, what not to do and the
 2026-09-10 incident stay in RESTART-WINDOW.md.
 
 This is the record of the cutover, and the order a new cluster repeats. To change
-a grant on this one, see [deploy/README.md](../deploy/README.md), *Changing a grant*.
+a grant on this one, see [ACL-GRANTS.md](ACL-GRANTS.md), *Changing a grant*.
 
 Steps 2 to 4 below continue from Step 1 (1a to 1d) in RESTART-WINDOW.md; the
 numbered items under *Before the window* are preparation, not steps. Commands use
@@ -78,7 +78,7 @@ plaintext because each has to be handed to its service. Once `archiver`,
 `watcher` and `replicator` hold theirs - *Step 2 - each service onto its own
 credential*, after the window, not preparation item 2 below - replace each of
 those three lines with
-`__<USER>_PW_SHA256__=<its digest>` - deploy/README.md, *Changing a grant*.
+`__<USER>_PW_SHA256__=<its digest>` - ACL-GRANTS.md, *Changing a grant*.
 Nothing here authenticates as them, and
 `test_the_node_holds_no_plaintext_for_any_user` fails until it is done
 (CannObserv/broker#49, #52). `observo`'s went through that interval on 2026-09-24,

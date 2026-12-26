@@ -192,14 +192,16 @@ measurement included. Review is the unified `reviewing-code` (#197), ship
 - [docs/BUS-HEALTH.md](docs/BUS-HEALTH.md) - changing the probe or reading a finding: its stream, memory, DLQ, loss and disk checks, and why
 - [docs/LOSS-DETECTION.md](docs/LOSS-DETECTION.md) - a `stream-reset`, `stream-shrank` or `entries-removed` finding: a trim or a wipe
 - [docs/LWW-CAP.md](docs/LWW-CAP.md) - full-set length thresholds, read off the stream
-- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: broker#1 R5's three producers survive it, Processor by reclaim; why `noeviction` is load-bearing beyond refusing writes
-- [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading: why `pending`, `lag` and `idle` are each blind to it, and what the probe compares instead
+- [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: changing it, what producers do at it, why `noeviction`; the defences against dev tooling
+- [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading, and what the probe compares to see it
 - [docs/HOST-DISK.md](docs/HOST-DISK.md) - what else fills `/`, and the disk GC that prunes it
 - [docs/RECOVERY.md](docs/RECOVERY.md) - losing the node or its data: the backup and its findings, the restore
 - [docs/RESTART-WINDOW.md](docs/RESTART-WINDOW.md) - restarting `valkey-server`: the runbook and its symptom playbook
 - [docs/INCIDENT-2026-09-10.md](docs/INCIDENT-2026-09-10.md) - `databases 1` wiping db0, and why `BGREWRITEAOF` comes first
-- [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - `acladmin`/`brokeradmin`/`patching` as encrypted credentials: mint, rotate, limits; *Loading the helpers*, the one `cred`/`rcli` recipe (#132)
-- [docs/ACL-CUTOVER.md](docs/ACL-CUTOVER.md) - how the cluster moved onto per-service ACL users, and the order a new one repeats; to change a grant, [deploy/README.md](deploy/README.md)
+- [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - the node users' encrypted credentials: mint, rotate, limits; `/etc/broker`'s files; *Loading the helpers*, the one `cred`/`rcli` recipe (#132)
+- [docs/ACL-CUTOVER.md](docs/ACL-CUTOVER.md) - how the cluster moved onto per-service ACL users, and the order a new one repeats
+- [docs/ACL-GRANTS.md](docs/ACL-GRANTS.md) - changing a grant, a password or a user; installing the ACL
+- [docs/NODE-UNITS.md](docs/NODE-UNITS.md) - the co-status check-in and its key, the drift check, how the backup job runs
 - [docs/CI.md](docs/CI.md) - the shellcheck hook, action pins, Dependabot and how its PRs land; the co-pypi index and who holds its token (#144)
 - [docs/SKILLS.md](docs/SKILLS.md) - the vendored agent skills, their refresh hook, the context cadence
 - [docs/SOCRATICODE.md](docs/SOCRATICODE.md) - semantic search over this repo and its four siblings: the tool table, the prefetch, graph health, index scope

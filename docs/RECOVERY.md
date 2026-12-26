@@ -76,42 +76,14 @@ own plaintext, and they are what re-admits it. The reasoning is in
 - **The newest set is the greatest name.** Every run creates one, so the
   30-day rule never reaches it. `--list` and `--latest` never offer one.
 
-**Why the file, and not `BGSAVE` or `valkey-cli --rdb`.** Both would need a
-grant for this job and both fork the server; the file needs neither, is
-consistent by construction (the server renames a complete temp file into
-place, and a copy holding the old inode reads it to the end), and its freshness
-is bounded by the `save` points and reported by the probe when they stop. If
-the RPO ever needs tightening, `valkey-cli --rdb` under a user holding
-`+sync +replconf` is the upgrade path; nothing else changes. A patch run does
-`BGSAVE` first, so its recovery point is fresh: as `patching`, a login of its
-own (CannObserv/broker#220). This job still holds none.
-
-**Why create-only.** Overwriting an object needs `storage.objects.delete`, and
-the identity does not hold it, so the history is append-only at IAM: a node
-that is compromised can add snapshots and cannot destroy them.
-`if_generation_match=0` says the same thing in code, and shipping the same
-snapshot twice - an hour with no `save` point - is a 412 the job reports as
-`unchanged`, a success. Retention lives in the bucket's lifecycle rule for the
-same reason it does for replicator's temp store: the process that writes must
-not be the process that can erase. Same property as replicator's replicate
-writer, for the same reason.
-
-**Why root.** `/var/lib/valkey` is 0750 `valkey:valkey` and `dump.rdb` is 0660,
-so the reader is root or a member of the `valkey` group - and the group holds
-*write* on the live snapshot. Root confined by the unit's sandbox is the safer
-of the two: `ProtectSystem=strict` makes the filesystem read-only except the
-state directory and a private `/tmp`, and the only capability left is the one
-that reads. Verified before the credential existed: the unit reads the
-snapshot, runs the checker, compresses, reaches GCS, and can write nothing of
-Redis's.
+**Why a file and not `BGSAVE`, why create-only, and who reads it:**
+[NODE-UNITS.md](NODE-UNITS.md), *The backup*.
 
 ---
 
 ## The trap: a restored RDB is ignored under `appendonly yes`
 
-broker#4 said a restored snapshot "needs the AOF directory removed for it to
-be read at all". It is the other way round, and the difference is an empty
-broker that looks like a successful restore.
+The failure here is an empty broker that looks like a successful restore.
 
 **Redis 7 with `appendonly yes` loads the AOF manifest and nothing else.** A
 `dump.rdb` beside an absent `appendonlydir` is not read: the server starts
@@ -160,7 +132,7 @@ anywhere.
 | the probe's env | `/etc/broker/.env` | 0640 root:exedev | `BROKER_REDIS_URL` (`redis://brokeradmin@...`, the user alone); nothing else since #144 (`GOOGLE_APPLICATION_CREDENTIALS` was the retired wheelhouse sync's, removed 2026-11-12; the probe's unit still unsets it) |
 | the co-pypi reader | `/etc/broker/co-pypi-reader.json` | 0640 root:exedev | `scripts/co-pypi.sh` mints the index token from it; every build's `uv sync` needs that token (#144) |
 | the co-status check-in | `/etc/broker/status.env` | 0400 root | the monitor id is node-agnostic; the same monitor continues |
-| the drift check's key | `/etc/broker/status-checkin.key` | 0400 root | the same key as `status.env`, copied from it (`deploy/README.md`, *The drift check*); not a second secret to keep |
+| the drift check's key | `/etc/broker/status-checkin.key` | 0400 root | the same key as `status.env`, copied from it ([NODE-UNITS.md](NODE-UNITS.md), *The drift check*); not a second secret to keep |
 | the disk sensor's key | `/etc/cannobserv/disk-gc/checkin.key` | 0600 root | the same key again, copied root to root from the drift check's (#127, [HOST-DISK.md](HOST-DISK.md)); not a second secret to keep |
 | the patch-due check's key | `/etc/patching-hosts/status-checkin.key` | 0600 root | the same key again, copied the same way (#187); `install-due.sh` reads `key_file_ok: false` on any other mode or owner; not a second secret to keep |
 | the backup writer | `/etc/broker/backup.env` + `/etc/broker/co-broker-backup.json` | 0400 root | also what the **restore** reads with - `objectViewer` lists and downloads |
@@ -430,11 +402,9 @@ kept for the next cluster (its last command mints a writer key, the one below):
 The bucket's location and lifecycle rule are readable only from a workstation
 with `roles/storage.admin`, by that record's `describe`.
 
-Two predefined roles rather than replicator's custom one, because the backup
-needs no `update`: `objectCreator` is `create` alone, `objectViewer` is `get`
-and `list`, and nothing in either deletes or overwrites. Leave the bucket's
-soft-delete default (seven days) in place - on a backup bucket it is a second
-safety net against an administrator's mistake, not litter. Versioning off.
+Leave the bucket's soft-delete default (seven days) in place - on a backup
+bucket it is a second safety net against an administrator's mistake, not
+litter. Versioning off.
 
 On the node:
 
