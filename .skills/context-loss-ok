@@ -220,6 +220,8 @@ deploy/README.md :: retarget :: [`../docs/RECOVERY.md`](../docs/RECOVERY.md) is 
 deploy/README.md :: tighten :: provisioning commands for the bucket and its writer.
 deploy/README.md :: retarget :: re-arms capture rather than leaving a gap. See
 deploy/README.md :: retarget :: [`../docs/DLQ-DRAINING.md`](../docs/DLQ-DRAINING.md).
+deploy/README.md :: retarget :: was resolved at build, so nothing resolves at start (CannObserv/broker#37, #107).
+deploy/README.md :: retarget :: lock names `.wheelhouse`, which this deploy no longer syncs:
 # @run end
 
 # @run base=7416fe0d6f86 file=docs/RECOVERY.md
@@ -239,6 +241,7 @@ docs/RECOVERY.md :: retarget :: | the drift check's key | `/etc/broker/status-ch
 docs/RECOVERY.md :: tighten :: and `list`, and nothing in either deletes or overwrites. Leave the bucket's
 docs/RECOVERY.md :: tighten :: soft-delete default (seven days) in place - on a backup bucket it is a second
 docs/RECOVERY.md :: tighten :: safety net against an administrator's mistake, not litter. Versioning off.
+docs/RECOVERY.md :: retarget :: render and install the ACL file. After that come the drop-in and the wait
 # @run end
 
 # @run base=7416fe0d6f86 file=docs/BUS-HEALTH.md
