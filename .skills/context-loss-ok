@@ -156,3 +156,148 @@ docs/SKILLS.md :: rename :: `.skills/attest-local-gate`, committed, holds `on`: 
 docs/SKILLS.md :: rename :: ## Merge mode (#168)
 docs/SKILLS.md :: rename :: `.skills/merge_mode`, committed, holds `pr`: work reaches `main` through a PR
 # @run end
+
+# @run base=7416fe0d6f86 file=AGENTS.md
+# 2026-12-26 #230: index lines: MEMORY-PROTECTION.md, NODE-CREDENTIALS.md and
+# ACL-CUTOVER.md cover more or less than they did; UNDELIVERED-CONSUMERS.md's
+# is shorter. The grant pointer is ACL-GRANTS.md's own line.
+AGENTS.md :: tighten :: - [docs/MEMORY-PROTECTION.md](docs/MEMORY-PROTECTION.md) - the `maxmemory` cap: broker#1 R5's three producers survive it, Processor by reclaim; why `noeviction`
+AGENTS.md :: tighten :: - [docs/UNDELIVERED-CONSUMERS.md](docs/UNDELIVERED-CONSUMERS.md) - a consumer that stopped reading: why `pending`, `lag` and `idle` are each blind to it, and wh
+AGENTS.md :: tighten :: - [docs/NODE-CREDENTIALS.md](docs/NODE-CREDENTIALS.md) - `acladmin`/`brokeradmin`/`patching` as encrypted credentials: mint, rotate, limits; *Loading the helper
+AGENTS.md :: retarget :: - [docs/ACL-CUTOVER.md](docs/ACL-CUTOVER.md) - how the cluster moved onto per-service ACL users, and the order a new one repeats; to change a grant, [deploy/REA
+# @run end
+
+# @run base=7416fe0d6f86 file=deploy/README.md
+# 2026-12-26 #230: nine sections moved under docs/. Pointers retargeted, three
+# headings lost their (broker#N). Disproven: archiver#196 closed 2026-09-09;
+# `databases 1` live since 2026-09-10 20:10Z; status#39 set 2026-10-13. The
+# co-core paragraph repeats CI.md's *Who holds a token*. Tightened: the
+# producers' durability, which MEMORY-PROTECTION.md now answers itself.
+deploy/README.md :: retarget :: | `broker-drift.service` | `/etc/systemd/system/` | Does live lag `origin/main` in code that runs? Asks GitHub, checks in to co-status's `co-broker-drift` once
+deploy/README.md :: tighten :: immutable config", so turning it on costs one restart of an instance three
+deploy/README.md :: tighten :: services depend on. Everything *after* that is live - `ACL SETUSER` applies
+deploy/README.md :: disproven :: So the ACL cutover rode broker#5's window on 2026-09-10. `databases 1` was to
+deploy/README.md :: disproven :: ride the same one and did not - see the incident in `docs/RESTART-WINDOW.md`.
+deploy/README.md :: disproven :: It needs a `BGREWRITEAOF` first, which broker#4's backup made acceptable the
+deploy/README.md :: disproven :: same day; the remaining window is a matter of scheduling.
+deploy/README.md :: retarget :: What the grants enforce, from [docs/STREAMS.md](../docs/STREAMS.md)'s inventory:
+deploy/README.md :: retarget :: [docs/NODE-CREDENTIALS.md](../docs/NODE-CREDENTIALS.md). `default`'s
+deploy/README.md :: retarget :: the backup refuses plaintext lines takes - [docs/ACL-CUTOVER.md](../docs/ACL-CUTOVER.md),
+deploy/README.md :: retarget :: # once. The copy: The drift check, below.
+deploy/README.md :: tighten :: On 2026-09-16 the then-2 GB node ran out of memory under dev tooling (broker#17).
+deploy/README.md :: tighten :: Nothing was OOM-killed. The kernel failed **atomic** allocations in `kswapd0`,
+deploy/README.md :: retarget :: # `cred` and `rcli` as defined under "Changing a grant" above.
+deploy/README.md :: disproven :: > The cap moved from `redis-server.dropin.conf` to `redis.conf.broker` in
+deploy/README.md :: disproven :: > Phase 5. Archiver's half of the seam still names the old path until
+deploy/README.md :: disproven :: > CannObserv/archiver#196 lands - the decision is unchanged, only the filename
+deploy/README.md :: disproven :: > moved. A broken pointer is what this mechanism is *for*: there is no test
+deploy/README.md :: disproven :: > spanning the two repos, so the pair of comments is the whole seam.
+deploy/README.md :: tighten :: outbox retries indefinitely; **whether the other producers have an equivalent
+deploy/README.md :: tighten :: durable retry is their own property, and this repo does not assert it.** A
+deploy/README.md :: tighten :: producer that publishes straight from a request handler with no outbox will
+deploy/README.md :: tighten :: *drop* on OOM. Raised on CannObserv/watcher#245 and CannObserv/replicator#19 so
+deploy/README.md :: tighten :: each producer's durability under OOM is a stated assumption rather than an
+deploy/README.md :: tighten :: assumed one; the `Producer durability under OOM` column in
+deploy/README.md :: retarget :: [`../docs/STREAMS.md`](../docs/STREAMS.md) records the current answer.
+deploy/README.md :: retarget :: putting it back (below) reaches no probe; the probe runs a release whose venv
+deploy/README.md :: duplicate :: **co-core comes from the co-pypi index; no unit resolves anything** (#144).
+deploy/README.md :: duplicate :: co-core is pinned to cannobserv's Artifact Registry index, `explicit`, in
+deploy/README.md :: duplicate :: `pyproject.toml`. Each build's `uv sync --locked` runs through the checkout's
+deploy/README.md :: duplicate :: `scripts/co-pypi.sh`, which mints a one-hour access token from
+deploy/README.md :: duplicate :: `/etc/broker/co-pypi-reader.json` (`root:exedev`, `0640`; `CO_PYPI_KEY`
+deploy/README.md :: duplicate :: overrides the path) and hands it to that one uv. In the checkout, the same
+deploy/README.md :: duplicate :: wrapper runs any sync that downloads and any `uv lock` (AGENTS.md). A key that
+deploy/README.md :: duplicate :: mints nothing fails the build before anything switched.
+deploy/README.md :: retarget :: credential - see *The co-status check-in* below.
+deploy/README.md :: retarget :: for the drift check's `LoadCredential=` - see *The drift check* below.
+deploy/README.md :: retarget :: `restore` in [`../docs/RECOVERY.md`](../docs/RECOVERY.md) reads it as root, and
+deploy/README.md :: rename :: ## The co-status check-in (broker#3, #66)
+deploy/README.md :: disproven :: once (`co-broker` has no `renotify_seconds` until CannObserv/status#39 sets a
+deploy/README.md :: disproven :: daily reminder), sends *has cleared* on the first `ok`, and opens a new fault -
+deploy/README.md :: rename :: ## The backup (broker#4)
+deploy/README.md :: retarget :: credential. [`../docs/RECOVERY.md`](../docs/RECOVERY.md), *The backup*.
+deploy/README.md :: retarget :: [`../docs/RECOVERY.md`](../docs/RECOVERY.md) is the runbook around it and the
+deploy/README.md :: tighten :: provisioning commands for the bucket and its writer.
+deploy/README.md :: retarget :: re-arms capture rather than leaving a gap. See
+deploy/README.md :: retarget :: [`../docs/DLQ-DRAINING.md`](../docs/DLQ-DRAINING.md).
+deploy/README.md :: retarget :: was resolved at build, so nothing resolves at start (CannObserv/broker#37, #107).
+deploy/README.md :: retarget :: lock names `.wheelhouse`, which this deploy no longer syncs:
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/RECOVERY.md
+# 2026-12-26 #230: *Why root* is false since #109: the job is broker-backup,
+# with no capability. The drift key's section moved to NODE-UNITS.md. The
+# soft-delete lines reflowed when the role reasons before them went to the
+# archive.
+docs/RECOVERY.md :: disproven :: **Why root.** `/var/lib/valkey` is 0750 `valkey:valkey` and `dump.rdb` is 0660,
+docs/RECOVERY.md :: disproven :: so the reader is root or a member of the `valkey` group - and the group holds
+docs/RECOVERY.md :: disproven :: *write* on the live snapshot. Root confined by the unit's sandbox is the safer
+docs/RECOVERY.md :: disproven :: of the two: `ProtectSystem=strict` makes the filesystem read-only except the
+docs/RECOVERY.md :: disproven :: state directory and a private `/tmp`, and the only capability left is the one
+docs/RECOVERY.md :: disproven :: that reads. Verified before the credential existed: the unit reads the
+docs/RECOVERY.md :: disproven :: snapshot, runs the checker, compresses, reaches GCS, and can write nothing of
+docs/RECOVERY.md :: disproven :: Redis's.
+docs/RECOVERY.md :: retarget :: | the drift check's key | `/etc/broker/status-checkin.key` | 0400 root | the same key as `status.env`, copied from it (`deploy/README.md`, *The drift check*); n
+docs/RECOVERY.md :: tighten :: and `list`, and nothing in either deletes or overwrites. Leave the bucket's
+docs/RECOVERY.md :: tighten :: soft-delete default (seven days) in place - on a backup bucket it is a second
+docs/RECOVERY.md :: tighten :: safety net against an administrator's mistake, not litter. Versioning off.
+docs/RECOVERY.md :: retarget :: render and install the ACL file. After that come the drop-in and the wait
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/BUS-HEALTH.md
+# 2026-12-26 #230: the group list is STREAMS.md's column, kept in the archive;
+# three pointer-only sections fold into the opening, which names each doc;
+# "ten streams" was 12 and status#39 is done.
+docs/BUS-HEALTH.md :: tighten :: column is expanded in [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md); the probe's
+docs/BUS-HEALTH.md :: tighten :: - the `pending` count of **all fourteen** consumer groups on the node -
+docs/BUS-HEALTH.md :: tighten :: ticks, with the count carried in `StateDirectory=broker-bus-health`.
+docs/BUS-HEALTH.md :: disproven :: - **a consumer group that does not exist** on one of those ten streams
+docs/BUS-HEALTH.md :: tighten :: dormant, not a fault. As of 2026-12-23 no stream with a group is dormant, and
+docs/BUS-HEALTH.md :: tighten :: undelivered age, not this finding - and a stream the probe reads without a group
+docs/BUS-HEALTH.md :: tighten :: cannot trip it: `info.changes` until its consumer exists, and the config/state
+docs/BUS-HEALTH.md :: disproven :: the check-in's `metadata.fault`: co-status reports a run of `alert`s once (a
+docs/BUS-HEALTH.md :: disproven :: daily reminder pending CannObserv/status#39), and a
+docs/BUS-HEALTH.md :: retarget :: backup. Wire contract: [deploy/README.md](../deploy/README.md).
+docs/BUS-HEALTH.md :: duplicate :: ## A consumer that stopped reading
+docs/BUS-HEALTH.md :: duplicate :: Why a pending count cannot see a consumer that stopped calling
+docs/BUS-HEALTH.md :: duplicate :: `XREADGROUP`, and what the probe compares instead, are
+docs/BUS-HEALTH.md :: duplicate :: [UNDELIVERED-CONSUMERS.md](UNDELIVERED-CONSUMERS.md).
+docs/BUS-HEALTH.md :: duplicate :: ## Behaviour under the `noeviction` cap
+docs/BUS-HEALTH.md :: duplicate :: What the cap does to the producers when it is reached, and why the policy
+docs/BUS-HEALTH.md :: duplicate :: beside it is `noeviction`, are [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md).
+docs/BUS-HEALTH.md :: duplicate :: The probe's own two checks on them - the 75% warning and the
+docs/BUS-HEALTH.md :: duplicate :: `eviction-policy` finding - are in *The bus-health probe* above.
+docs/BUS-HEALTH.md :: duplicate :: Why `entries-added` going backwards is the one check here that is not a
+docs/BUS-HEALTH.md :: duplicate :: ceiling, the cheaper rule for never-trimmed streams and the precise `info.registry`
+docs/BUS-HEALTH.md :: duplicate :: one beside it, and the baselines carried between runs:
+docs/BUS-HEALTH.md :: duplicate :: [LOSS-DETECTION.md](LOSS-DETECTION.md).
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/MEMORY-PROTECTION.md
+# 2026-12-26 #230: the opening names what #230 added.
+docs/MEMORY-PROTECTION.md :: tighten :: reached, and why the policy beside it is `noeviction` and not an eviction
+docs/MEMORY-PROTECTION.md :: tighten :: policy. Provenance for the second: CannObserv/broker#9.
+docs/MEMORY-PROTECTION.md :: tighten :: other home in this repo, not because it describes the probe.
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/NODE-CREDENTIALS.md
+# 2026-12-26 #230: the helpers' copy moved to ACL-GRANTS.md.
+docs/NODE-CREDENTIALS.md :: retarget :: RECOVERY.md step 4, deploy/README.md, and the rotation above - so each stays
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/CI.md
+# 2026-12-26 #230: the paragraphs it named are in this section now.
+docs/CI.md :: retarget :: `scripts/deploy.sh` runs each build's sync through it (deploy/README.md,
+docs/CI.md :: retarget :: *Environment*); a dev tree runs its own syncs and every `uv lock` the same way
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/ACL-CUTOVER.md
+# 2026-12-26 #230: *Changing a grant* moved to ACL-GRANTS.md.
+docs/ACL-CUTOVER.md :: retarget :: a grant on this one, see [deploy/README.md](../deploy/README.md), *Changing a grant*.
+docs/ACL-CUTOVER.md :: retarget :: `__<USER>_PW_SHA256__=<its digest>` - deploy/README.md, *Changing a grant*.
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/STREAMS.md
+# 2026-12-26 #230: *Changing a grant* moved to ACL-GRANTS.md.
+docs/STREAMS.md :: retarget :: that enforce them: [deploy/README.md](../deploy/README.md), *Changing a grant,
+# @run end

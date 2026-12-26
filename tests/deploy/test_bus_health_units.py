@@ -532,7 +532,8 @@ def test_the_shared_env_carries_no_redis_password() -> None:
     assert carries is not None, (
         f"{SHARED_ENV} assigns no BROKER_REDIS_URL: the probe starts, logs "
         '"nothing to probe" and checks nothing. Restore '
-        "BROKER_REDIS_URL=redis://brokeradmin@<host>:6379/0 (deploy/README.md)."
+        "BROKER_REDIS_URL=redis://brokeradmin@<host>:6379/0"
+        " (docs/NODE-CREDENTIALS.md, Environment)."
     )
     assert not carries, (
         f"BROKER_REDIS_URL in {SHARED_ENV} carries a password. It overrides the unit's "

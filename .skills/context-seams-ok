@@ -198,3 +198,124 @@ docs/CI.md :: [SKILLS.md](SKILLS.md)): `gh run list --workflow context-cadence.y
 pyproject.toml :: # submodule out. See docs/SKILLS.md.
 tests/deploy/test_skills_inventory.py :: ``docs/SKILLS.md``'s *Inventory*. The daily refresh hook bumps the submodule
 # @run end
+
+# @run file=deploy/README.md
+# #230. Install, Deploying and the file table stayed; Installing the ACL users,
+# Environment, The drift check, Memory protection and DLQ evidence are pointers
+# naming each new home. The src/ and scripts/ strings that cite those five resolve
+# through them until the next deploy that touches those files retargets them.
+docs/ACL-GRANTS.md :: Moved out of deploy/README.md in CannObserv/broker#230.
+docs/MEMORY-PROTECTION.md :: defences came from deploy/README.md in CannObserv/broker#230.
+docs/NODE-CREDENTIALS.md :: it is a random value minted at install and kept nowhere else ([deploy/README.md](../deploy/README.md), *Instal
+docs/NODE-UNITS.md :: Moved out of deploy/README.md in CannObserv/broker#230.
+docs/RECOVERY.md :: Everything in `deploy/README.md`'s *Install* section, in order: restore the
+docs/RECOVERY.md :: switches, installs and backs up nothing (`deploy/README.md`, *Deploying*).
+docs/SKILLS.md :: for `live is on <sha12>` ([deploy/README.md](../deploy/README.md),
+docs/STREAMS.md :: Moved here from `CannObserv/archiver:deploy/README.md` under
+deploy/README.md :: `users.acl`, *Changing a grant*, rotating a password, *Removing a user*, and why
+deploy/README.md :: against dev tooling, *Changing the cap*, and why `maxmemory` is load-bearing.
+deploy/README.md :: | `broker-backup.service` | `/etc/systemd/system/` | Ships `dump.rdb` to `gs://co-gcs-broker-backup`, verified
+deploy/README.md :: # once. The copy: docs/NODE-UNITS.md, The drift check, "The key".
+deploy/README.md :: # The backup (broker#4). The timer is enabled only once the key is in place -
+deploy/README.md :: ## Deploying (broker#22, #106)
+deploy/README.md :: ## Memory protection (broker#21)
+deploy/README.md :: ## The drift check (broker#110)
+.socraticodecontextartifacts.json :: "description": "Changing a grant, rotating a password by digest and removing a user on the running broker, mir
+.socraticodecontextartifacts.json :: "description": "The artifacts this node deploys: redis.conf.broker (the OOM cap and noeviction policy), redis-
+deploy/broker-backup.service :: # every restore in docs/RECOVERY.md, so it keeps naming the key's own path, and
+deploy/broker-drift.service :: Documentation=https://github.com/CannObserv/broker/blob/main/deploy/README.md
+deploy/redis.conf.broker :: # nowhere else (../deploy/README.md, "Install"; CannObserv/broker#52). Redis
+deploy/render-acl.sh :: # Both the install in deploy/README.md and tests/deploy/ call this script, so
+scripts/deploy.sh :: # (deploy/README.md, Install), so a rebuilt node's deploy must not enable it.
+scripts/deploy.sh :: # deploy/<file>=<where Install in deploy/README.md puts it>: installed verbatim,
+scripts/deploy.sh :: "Once: sudo chown root:root $1 (deploy/README.md, Deploying)"
+scripts/deploy.sh :: die "Roll back to a kept release, or build this one with its own commit's scripts/deploy.sh (deploy/README.md,
+scripts/deploy.sh :: note "systemctl enable --now $name failed; enable it by hand (deploy/README.md, The drift check)"
+scripts/deploy.sh :: "nothing switched. Make it first (deploy/README.md, Install), then deploy again."
+scripts/deploy.sh :: "(deploy/README.md, Install, if it is not installed yet)"
+scripts/deploy.sh :: note "host config deploy/$rel is not installed at $dest; install it by hand (deploy/README.md, Install)"
+scripts/deploy.sh :: note "host config deploy/$rel differs from $dest; install it by hand (deploy/README.md, Install)"
+scripts/deploy.sh :: "deploy/README.md says how, valkey-server rereads it only in a restart window" \
+src/broker/bus_health.py :: "see deploy/README.md (CannObserv/archiver#128)",
+src/broker/bus_health.py :: "completed a run on this node (deploy/README.md, broker#4)",
+src/broker/checkin.py :: "reinstall it (deploy/README.md, The drift check)"
+src/broker/restore.py :: "then verify the positions, not just the key count - docs/RECOVERY.md\n"
+src/broker/restore.py :: "then render and install users.acl - deploy/README.md, 'Installing the ACL users'\n"
+tests/deploy/test_backup_units.py :: #: How deploy/README.md's Install makes it, and what a missing user's failure says.
+tests/deploy/test_bus_health_units.py :: #: How deploy/README.md's Install makes it, and what a missing user's failure says.
+tests/deploy/test_dependency_index.py :: docs/CI.md, deploy/README.md and docs/RECOVERY.md name; upstream's own test
+tests/deploy/test_deploy.py :: (deploy/README.md, Install)."""
+tests/deploy/test_deploy.py :: assert "deploy/README.md, The drift check" in result.stderr
+tests/deploy/test_deploy.py :: """C3's shape on a node where Install's enable was skipped (deploy/README.md)."""
+tests/deploy/test_drift_units.py :: " carries it (deploy/README.md, Deploying)"
+tests/deploy/test_installed_redis_config_matches_repo.py :: # kept nowhere else (CannObserv/broker#52; deploy/README.md).
+tests/deploy/test_live_acl_matches_tracked_acl.py :: '(docs/ACL-GRANTS.md, "Removing a user").'
+tests/deploy/test_live_broker_matches_tracked_config.py :: (``docs/MEMORY-PROTECTION.md``, "Changing the cap"). ``CONFIG SET`` is not
+tests/deploy/test_live_release.py :: return [f"{live} is not a link: scripts/deploy.sh makes it (deploy/README.md, Deploying)"]
+tests/deploy/test_node_engine.py :: assert {"docs/RESTART-WINDOW.md", "docs/RECOVERY.md", "deploy/README.md"} <= runbooks
+tests/test_drift.py :: "deploy/README.md",
+# @run end
+
+# @run file=docs/RECOVERY.md
+# #230: each names a step, the backup or a finding, all still here.
+docs/INCIDENT-2026-09-10.md :: restores come from the bucket ([RECOVERY.md](RECOVERY.md)).
+docs/NETWORK-PATHS.md :: [RECOVERY.md](RECOVERY.md)'s step 0:
+docs/NODE-CREDENTIALS.md :: `restore` in [RECOVERY.md](RECOVERY.md) reads it as root, and
+docs/NODE-CREDENTIALS.md :: RECOVERY.md step 4, ACL-GRANTS.md, and the rotation above - so each stays
+docs/NODE-UNITS.md :: restored is [RECOVERY.md](RECOVERY.md); the files each unit reads are
+docs/NODE-UNITS.md :: credential. [RECOVERY.md](RECOVERY.md), *The backup*.
+docs/NODE-UNITS.md :: [RECOVERY.md](RECOVERY.md) is the runbook around it.
+.socraticodecontextartifacts.json :: "path": "./docs/RECOVERY.md",
+deploy/broker-backup.service :: # every restore in docs/RECOVERY.md, so it keeps naming the key's own path, and
+deploy/broker-backup.service :: # sets it in a drop-in (docs/RECOVERY.md), never here.
+deploy/redis-acl.conf :: #   non-zero across two consecutive ticks (broker#32). ../docs/RECOVERY.md
+scripts/deploy.sh :: # check's entry points (docs/RECOVERY.md runs restore as root from live) and co-core - and the
+scripts/deploy.sh :: # restore does before the first deploy (docs/RECOVERY.md). Nothing installed,
+src/broker/backup.py :: Restore is ``src.broker.restore``; docs/RECOVERY.md is the runbook around both.
+src/broker/backup.py :: # The users a rebuild mints rather than restores (docs/RECOVERY.md step 0):
+src/broker/restore.py :: data half of a rebuild; docs/RECOVERY.md is the runbook around it.
+src/broker/restore.py :: hold data, and moving it aside is the operator's decision (docs/RECOVERY.md).
+src/broker/restore.py :: "then verify the positions, not just the key count - docs/RECOVERY.md\n"
+tests/deploy/test_backup_restore_rehearsal.py :: # The rebuild, in docs/RECOVERY.md's order: restore, then append the node
+tests/deploy/test_backup_restore_rehearsal.py :: """The behaviour docs/RECOVERY.md is written around, pinned so a Redis
+tests/deploy/test_backup_units.py :: interpreter docs/RECOVERY.md runs ``restore`` with as root, the unit's twin by
+tests/deploy/test_backup_units.py :: the unit reads is the one this test and docs/RECOVERY.md say it reads.
+tests/deploy/test_backup_units.py :: #108 unit a switch back restores, and every ``restore`` in docs/RECOVERY.md,
+tests/deploy/test_backup_units.py :: """docs/RECOVERY.md puts ``BROKER_BACKUP_PREFIX`` in a drop-in on a node not
+tests/deploy/test_dependency_index.py :: docs/CI.md, deploy/README.md and docs/RECOVERY.md name; upstream's own test
+tests/deploy/test_deploy.py :: # restore too (CR 17): docs/RECOVERY.md runs it as root from live.
+tests/deploy/test_deploy.py :: the switch's preflights are skipped: docs/RECOVERY.md's rebuild builds one
+tests/deploy/test_node_engine.py :: assert {"docs/RESTART-WINDOW.md", "docs/RECOVERY.md", "deploy/README.md"} <= runbooks
+tests/deploy/test_rebuild_host_checkins.py :: ``docs/RECOVERY.md``'s step 6 deploy brings back the probe and the drift check.
+tests/deploy/test_runbook_helpers.py :: "docs/RECOVERY.md": 1,
+tests/deploy/test_runbook_loops.py :: ``docs/RECOVERY.md``'s ``XLEN`` and ``XINFO GROUPS`` loops spelled their
+tests/test_backup.py :: docs/RECOVERY.md.
+tests/test_backup.py :: """A rebuild appends fresh node lines (docs/RECOVERY.md step 2), so these
+tests/test_restore.py :: made by hand; docs/RECOVERY.md says how."""
+# @run end
+
+# @run file=docs/BUS-HEALTH.md
+# #230: each names the file, *Pending age* or *Mirrored constants*, all still
+# here, or is a sentence that shares a folded section's title.
+docs/DLQ-DRAINING.md :: [BUS-HEALTH.md](BUS-HEALTH.md)'s probe reports:
+docs/HOST-DISK.md :: [BUS-HEALTH.md](BUS-HEALTH.md)) is about Redis's AOF headroom, but `/` is a
+docs/LOSS-DETECTION.md :: that raises them is [BUS-HEALTH.md](BUS-HEALTH.md). A declared stream whose key
+docs/LOSS-DETECTION.md :: Split out of BUS-HEALTH.md in CannObserv/broker#167, when that file neared its
+docs/NODE-UNITS.md :: watches is [BUS-HEALTH.md](BUS-HEALTH.md); what the backup ships and how it is
+docs/RESTART-WINDOW.md :: count ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*); and `replicator.media`,
+docs/STREAMS.md :: [BUS-HEALTH.md](BUS-HEALTH.md); loss detection, [LOSS-DETECTION.md](LOSS-DETECTION.md). The `noeviction` contr
+docs/STREAMS.md :: | `content.revisions` | Watcher → **Archiver**, Provisioner | fact | `archiver.revisions`, `provisioner.revisi
+docs/STREAMS.md :: | `info.registry` | **Archiver** → Watcher | config/state, broadcast, last-write-wins per `info_item_id`, `gen
+docs/UNDELIVERED-CONSUMERS.md :: ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*). `archiver.derived`, the same
+docs/UNDELIVERED-CONSUMERS.md :: of the two-tick one ([BUS-HEALTH.md](BUS-HEALTH.md), *Pending age*). Both had
+docs/BUS-HEALTH.md :: [MEMORY-PROTECTION.md](MEMORY-PROTECTION.md); a consumer that stopped reading is
+docs/MEMORY-PROTECTION.md :: *Behaviour under the `noeviction` cap* above.
+deploy/redis-acl.conf :: # (../docs/BUS-HEALTH.md, "Pending age").
+scripts/deploy.sh :: # an in-flight entry as stuck (the two-tick pending rule, docs/BUS-HEALTH.md).
+src/broker/bus_health.py :: 'every reclaim resets it; see docs/BUS-HEALTH.md, "Pending age"',
+tests/deploy/test_deploy.py :: reads an in-flight entry as stuck (docs/BUS-HEALTH.md)."""
+tests/test_bus_health.py :: assert 'see docs/BUS-HEALTH.md, "Pending age"' in finding.message
+tests/test_bus_health.py :: up: each term a mirror naming its movers (`docs/BUS-HEALTH.md`, "Mirrored
+tests/test_bus_health.py :: (docs/BUS-HEALTH.md, "Mirrored constants"; CannObserv/broker#94)."""
+tests/test_drift.py :: world.lag(hours=72, files=["docs/BUS-HEALTH.md", "deploy/redis-acl.conf"])
+# @run end

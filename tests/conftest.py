@@ -26,7 +26,7 @@ def no_checkin_env(monkeypatch):
 
     ``post_checkin`` is a no-op only while ``STATUS_MONITOR_ID`` and
     ``STATUS_API_KEY`` are both unset, and several tests drive ``run_once``
-    end to end without stubbing ``_http_post``. ``deploy/README.md`` tells an
+    end to end without stubbing ``_http_post``. ``docs/NODE-UNITS.md`` tells an
     operator to source ``/etc/broker/status.env`` for the curl check - in that
     same shell, ``uv run pytest`` would POST fabricated findings, a synthetic DLQ
     depth and pending count, to the production monitor and raise a real alert

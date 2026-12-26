@@ -53,3 +53,41 @@ From *Mirrored constants*, after its table:
 `LWW_PRODUCER_MAXLEN` was already a mirror before the split - there was never an
 import to lose - which is why the pattern was tolerable enough to extend to the
 other two caps.
+
+## The health column that named nothing
+
+Moved out in CannObserv/broker#230, as were the two below. The opening of
+*Per-stream monitoring contracts*:
+
+The `info.changes` row's `Health primitive` cell in [STREAMS.md](../STREAMS.md) spent a while naming a primitive that did not
+exist; CannObserv/archiver#112 (badge + journald line) and the bus-health probe
+below closed that gap. Left as a reminder of the failure class: a health column an
+operator would assume is wired up must either be real or carry a ⚠️.
+
+## The fourteen groups as they were declared
+
+From *The bus-health probe*, the `pending` bullet:
+
+the `pending` count of **all fourteen** consumer groups on the node -
+`archiver.revisions`, `archiver.artifacts`, `watcher.blobs`,
+`replicator.fetch`, `replicator.replicate`, the processing pair's
+`processor.process` and `watcher.derived` (CannObserv/broker#62, #75),
+`replicator.persist` (CannObserv/broker#64), `provisioner.revisions`
+(CannObserv/broker#78), `content.revisions`' second group, and the
+headless-Watcher pair's `archiver.watch-events` and `watcher.watch-check`
+(CannObserv/broker#93), `replicator.capture` (CannObserv/broker#114) and
+`replicator.media` and `archiver.derived` (CannObserv/broker#185), each
+declared before its ends ship - WARN on non-zero across two consecutive
+ticks, with the count carried in the state file.
+
+## `content.process`, never dormant
+
+From *The bus-health probe*, the `group-missing` bullet, after "is dormant, not
+a fault.":
+
+As of 2026-12-23 no stream with a group is dormant, and
+`content.process` never was: `processor ensure-group`
+created it and `processor.process` on 2026-10-02, ahead of Watcher's first
+command (CannObserv/broker#75), so on that stream "Processor is down" is the
+undelivered age, not this finding - and a stream the probe reads without a group cannot trip
+it.

@@ -38,3 +38,9 @@ done
 gcloud iam service-accounts keys create co-broker-backup.json \
     --iam-account="$SA@$PROJECT.iam.gserviceaccount.com"
 ```
+
+From the same section, moved out in CannObserv/broker#230:
+
+Two predefined roles rather than replicator's custom one, because the backup
+needs no `update`: `objectCreator` is `create` alone, `objectViewer` is `get`
+and `list`, and nothing in either deletes or overwrites.

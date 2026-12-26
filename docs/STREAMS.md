@@ -33,7 +33,7 @@ lag** - why, and what `XPENDING` names there: [UNDELIVERED-CONSUMERS.md](UNDELIV
 **The `Producer → consumer` column is enforced, not only documented,** and so is
 **Never XTRIMmed**: `tests/deploy/test_redis_acl.py` parses both and asks redis
 to prove them, so a row changed without its grant fails a test. The selectors
-that enforce them: [deploy/README.md](../deploy/README.md), *Changing a grant,
+that enforce them: [ACL-GRANTS.md](ACL-GRANTS.md), *Changing a grant,
 and the half of it that is not a command*.
 
 **A row that says No retention cap** names a stream nothing trims, whose only

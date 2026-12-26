@@ -66,6 +66,16 @@
       "description": "How the cluster moved onto per-service Redis ACL users, the order a new credential repeats, and which user each service holds."
     },
     {
+      "name": "acl-grants",
+      "path": "./docs/ACL-GRANTS.md",
+      "description": "Changing a grant, rotating a password by digest and removing a user on the running broker, mirroring each into the tracked ACL and passwords file, what ACL SETUSER does not replace, and installing users.acl on a node."
+    },
+    {
+      "name": "node-units",
+      "path": "./docs/NODE-UNITS.md",
+      "description": "The node's units: the probe's co-status check-in and its fault key, the hourly drift check (lag, off_main, unstamped, missing), copying and rotating the co-status key, and how the backup job runs without root."
+    },
+    {
       "name": "node-credentials",
       "path": "./docs/NODE-CREDENTIALS.md",
       "description": "The two Redis users this node authenticates as (acladmin, brokeradmin) as systemd-creds encrypted credentials: minting, rotating with checked steps, what that does not protect; why requirepass belongs to no user; default's retired rotation."
@@ -83,7 +93,7 @@
     {
       "name": "systemd-unit",
       "path": "./deploy",
-      "description": "The artifacts this node deploys: redis.conf.broker (the OOM cap and noeviction policy), redis-acl.conf and its render script, the bus-health and backup units and timers, the tailnet-address wait, and deploy/README.md as the routing target for changing a grant."
+      "description": "The artifacts this node deploys: redis.conf.broker (the OOM cap and noeviction policy), redis-acl.conf and its render script, the bus-health and backup units and timers, the tailnet-address wait, and deploy/README.md: Install and Deploying."
     },
     {
       "name": "architecture",

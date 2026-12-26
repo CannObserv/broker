@@ -12,3 +12,19 @@ duplicate :: #78
 retarget :: #the-local-gates-attestation-147
 retarget :: #the-co-pypi-index-144
 # @run end
+
+# @run base=7416fe0d6f86 file=deploy/README.md
+# 2026-12-26 #230: #66 is spelled broker#66 in NODE-UNITS.md's text; the two
+# links are bare names now that the text sits in docs/; the rename note went
+# with archiver#196, closed 2026-09-09.
+rename :: #66
+retarget :: ../docs/DLQ-DRAINING.md
+retarget :: ../docs/STREAMS.md
+disproven :: CannObserv/archiver#196
+disproven :: redis-server.dropin.conf
+# @run end
+
+# @run base=7416fe0d6f86 file=docs/RECOVERY.md
+# 2026-12-26 #230: *Why root*, false since #109.
+disproven :: valkey:valkey
+# @run end
