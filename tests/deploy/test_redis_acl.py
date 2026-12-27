@@ -819,8 +819,8 @@ ANSWERED_READS: dict[str, dict[str, frozenset[str]]] = {
             {CONTENT_REVISIONS, CONTENT_ARTIFACTS, INFO_WATCH_EVENTS, CONTENT_DERIVED}
         ),
         # info.watch-events.dlq's pair is the drainer's audit, derived from the
-        # role (CannObserv/broker#93) rather than answered: archiver#369 has
-        # no call site yet, and watcher's two queues were derived the same way.
+        # role (CannObserv/broker#93) rather than answered: archiver#369 had
+        # no call site then, and watcher's two queues were derived the same way.
         "+xlen": frozenset(
             {dlq_name(CONTENT_REVISIONS), dlq_name(CONTENT_ARTIFACTS), dlq_name(INFO_WATCH_EVENTS)}
         ),
