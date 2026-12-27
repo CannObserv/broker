@@ -98,7 +98,8 @@ LIST_TIMEOUT_SECONDS = 30.0
 # Valkey's first, whichever engine runs (CannObserv/broker#102): 7.0.15's
 # checker rejects Valkey's RDB v11, and Valkey 7.2's reads 7.0's v10 and reports
 # its ``redis-ver``. So during the soak, with both installed, every file the
-# node can write is verified.
+# node could write was verified. The 7.0 packages were purged 2026-12-25 (#156):
+# the node has Valkey's alone, and redis's is the fallback for a host without it.
 CHECKERS = ("valkey-check-rdb", "redis-check-rdb")
 # The AUX field that names the writer's version, Valkey's first. A Valkey RDB
 # carries ``valkey-ver`` and no ``redis-ver``. Recorded under ``redis_version``

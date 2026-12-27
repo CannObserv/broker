@@ -471,9 +471,10 @@ PROCESS_GROUP = group_name(CONTENT_PROCESS, "processor")
 DERIVED_GROUP = group_name(CONTENT_DERIVED, "watcher")
 # The facts' second consumer (CannObserv/broker#185 PR B): Archiver's slice C
 # (CannObserv/archiver#662) reads Processor's outcomes for the processing
-# requests it issues. Created by its consumer at slice C's deploy, from `$`,
-# before ARCHIVER_PROCESSING_ISSUANCE can be on, so no fact predates it
-# (archiver#662, issuecomment-7863275630; C's PR confirms). Dormant until seen.
+# requests it issues. Its consumer created it from `$` at slice C's deploy,
+# 2026-12-19T16:04Z, before ARCHIVER_PROCESSING_ISSUANCE went on, 2026-12-20, so
+# no fact Archiver needs predates it (archiver#662, issuecomment-7863275630).
+# Dormant until seen.
 ARCHIVER_DERIVED_GROUP = group_name(CONTENT_DERIVED, "archiver")
 # The persist command (CannObserv/broker#64, the cannobserv#493 contract):
 # Replicator's third worker pool, declared ahead of the loop it names
@@ -637,8 +638,8 @@ comes before Archiver abandons the command."""
 # with nothing wrong, so the two-tick rule would warn for the whole backfill,
 # and the head waits behind runs of up to 300 s, past the shared five minutes.
 # Both rules are sized from Processor's settings (processor `main` `05c2622`,
-# `src/processor/settings.py`) and Archiver's throttle instead. They must be
-# deployed before slice C's issuance flag turns on.
+# `src/processor/settings.py`) and Archiver's throttle instead. They were
+# deployed before slice C's issuance went on, 2026-12-20.
 #
 # Processor's loop (`src/processor/consumer.py:163-203`): each step first walks
 # the WHOLE pending list when a reclaim is due, running every entry idle past
@@ -1321,24 +1322,26 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
         ),
     ),
     # The headless-Watcher pair (CannObserv/broker#93), registered before either
-    # end ships: neither stream exists on the node, and a stream nothing has
-    # written is dormant. Each row takes the posture of the stream it is shaped
-    # like, and the two differ in who ships first.
+    # end shipped: a stream nothing has written is dormant. info.watch-events has
+    # run since 2026-10-21, info.watch-check since 2026-11-09. Each row takes the
+    # posture of the stream it is shaped like, and the two differ in who shipped
+    # first.
     #
     # info.watch-events is content.revisions': Watcher's observed edges, one
     # group per consuming service, no length or age opinion - a fact publish
     # carries no maxlen (CannObserv/watcher#327, #369) and no +xtrim selector
-    # names it. Watcher's outbox deploys first and the facts accumulate
-    # ungrouped until Archiver's consumer (CannObserv/archiver#369) creates its
-    # group, at `0` so the backlog is delivered. So the group is dormant until
+    # names it. Watcher's outbox deployed first and the facts accumulated
+    # ungrouped until Archiver's consumer (CannObserv/archiver#369) created its
+    # group, at `0` so the backlog was delivered. So the group is dormant until
     # seen, provisioner's shape, and group-missing every tick once it has been.
     #
     # info.watch-check is content.persist's: a command stream with one worker
     # pool, in no trim path, so any decrease in its length is a fault. Watcher's
-    # consumer runs live before anyone issues (CannObserv/watcher#371; Archiver
-    # issues at F4), so its group exists before the first command and is not
-    # dormant: a stream Archiver has written without it is the go-live order
-    # inverted, which a later create at `$` would turn into skipped checks.
+    # consumer ran live before anyone issued (CannObserv/watcher#371; Archiver
+    # since 2026-11-09, CannObserv/archiver#370), so its group existed before the
+    # first command and is not dormant: a stream Archiver has written without it
+    # is the go-live order inverted, which a later create at `$` would turn into
+    # skipped checks.
     #
     # Both undelivered thresholds are the shared one on the shared assumption -
     # a blocking XREADGROUP through co-core-aio's driver - and neither consumer
@@ -1369,10 +1372,10 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
     # path, no maxlen by contract - so any decrease in its length is a fault.
     #
     # Not dormant, info.watch-check's shape: replicator's consumer
-    # (CannObserv/replicator#138) deploys before archiver issues anything
-    # (CannObserv/archiver#380, after archiver#397), so the group exists before
-    # the first command. A stream archiver has written without it is the go-live
-    # order inverted, and a later create at `$` would skip captures.
+    # (CannObserv/replicator#138, live 2026-10-26) deployed before archiver issued
+    # anything (CannObserv/archiver#380, since 2026-11-11), so the group existed
+    # before the first command. A stream archiver has written without it is the
+    # go-live order inverted, and a later create at `$` would skip captures.
     #
     # The undelivered threshold is the fetch handler's: two captures at
     # replicator's fetch ceiling, FETCH_HANDLER_WARN_UNDELIVERED_AGE_SECONDS.
@@ -1512,7 +1515,8 @@ def evaluate_memory(
                 check="memory",
                 subject="redis",
                 message="maxmemory is 0 - noeviction has no ceiling to enforce; "
-                "see deploy/README.md (CannObserv/archiver#128)",
+                'see docs/MEMORY-PROTECTION.md, "maxmemory is load-bearing" '
+                "(CannObserv/archiver#128)",
             )
         )
         return findings  # the fraction below is undefined without a ceiling
@@ -2357,7 +2361,7 @@ def evaluate_backup(state: dict | None, *, now: datetime, installed: bool = True
                 check="backup",
                 subject="rdb",
                 message="no successful backup on record - the backup unit has never "
-                "completed a run on this node (deploy/README.md, broker#4)",
+                'completed a run on this node; see docs/NODE-UNITS.md, "The backup" (broker#4)',
             )
         ]
     failure_at = _parse_iso(state.get("last_failure_at"))

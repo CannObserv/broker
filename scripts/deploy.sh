@@ -481,7 +481,7 @@ probe_error() { tr '\n' ' ' <"$backup/probe.err" 2>/dev/null | sed 's/ *$//'; }
 refuse_a_wheelhouse_lock() {
   grep -Eq '^source = \{ registry = "(\./)?\.wheelhouse" \}$' "$release/uv.lock" || return 0
   say "refused $build: its uv.lock resolves co-core from ./.wheelhouse (before #144), which this deploy.sh does not build; nothing switched"
-  die "Roll back to a kept release, or build this one with its own commit's scripts/deploy.sh (deploy/README.md, Environment)"
+  die "Roll back to a kept release, or build this one with its own commit's scripts/deploy.sh (docs/CI.md, 'The co-pypi index')"
 }
 
 # Each step says why it stopped: under set -e alone the deploy would exit
@@ -712,7 +712,7 @@ enable_new_timers() {
       note "$name enabled; its first run: journalctl -u ${name%.timer} -n 5"
       logger -t broker-deploy "$name enabled" || true
     else
-      note "systemctl enable --now $name failed; enable it by hand (deploy/README.md, The drift check)"
+      note "systemctl enable --now $name failed; enable it by hand (docs/NODE-UNITS.md, 'The drift check')"
     fi
   done <"$backup/units.added"
 }
@@ -948,7 +948,7 @@ note_units_not_in_release() {
 # valkey-server restart: by hand, in a window when it is the last. A difference is
 # a note, never an install, never a failure (D9).
 compare_host_configs() {
-  local entry rel dest previous_dir="" told=0
+  local entry rel dest how previous_dir="" told=0
   for entry in "${HOST_CONFIGS[@]}"; do
     rel="${entry%%=*}" dest="$HOST${entry#*=}"
     [[ -f "$release/deploy/$rel" ]] || continue
@@ -966,8 +966,13 @@ compare_host_configs() {
         "derived, so a first deploy compares them with nothing; tests/deploy compares them with the node"
       told=1
     elif ! cmp -s "$previous_dir/deploy/$rel" "$release/deploy/$rel"; then
+      how=""
+      case "$rel" in
+        redis.conf.broker) how="docs/RESTART-WINDOW.md, 'Step 1b' says how" ;;
+        redis-acl.conf) how="docs/ACL-GRANTS.md, 'Changing a grant' says how to apply it live" ;;
+      esac
       note "deploy/$rel changed since $(basename "$previous_dir"). A deploy never installs it:" \
-        "deploy/README.md says how, valkey-server rereads it only in a restart window" \
+        "$how, valkey-server rereads the file only in a restart window" \
         "(docs/RESTART-WINDOW.md), and tests/deploy compares it with the node"
     fi
   done

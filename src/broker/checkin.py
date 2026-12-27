@@ -80,7 +80,7 @@ def post_checkin(
     if not _KEY.fullmatch(key):
         raise CheckinFailed(
             f"the {CREDENTIAL_NAME} credential is not one token of printable ASCII; "
-            "reinstall it (deploy/README.md, The drift check)"
+            "reinstall it (docs/NODE-UNITS.md, 'The key')"
         )
     body: dict[str, object] = {"status": status, "variables": variables}
     if metadata is not None:
