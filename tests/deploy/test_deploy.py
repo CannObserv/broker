@@ -2426,6 +2426,7 @@ class TestHostConfigs:
         for rel, runbook in runbooks.items():
             (note,) = [ln for ln in result.stderr.splitlines() if f"{rel} changed since" in ln]
             assert [r for r in runbooks.values() if r in note] == [runbook], note
+            assert ("apply it live" in note) is (rel == "redis-acl.conf"), note
 
     def test_a_derived_config_on_a_first_deploy_points_at_the_parity_tests(self, world):
         world.push({"redis.conf.broker": "maxmemory 512mb\n", "redis-acl.conf": "user a on\n"})

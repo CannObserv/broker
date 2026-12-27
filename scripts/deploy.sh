@@ -968,11 +968,11 @@ compare_host_configs() {
     elif ! cmp -s "$previous_dir/deploy/$rel" "$release/deploy/$rel"; then
       how=""
       case "$rel" in
-        redis.conf.broker) how="docs/RESTART-WINDOW.md, 'Step 1b'" ;;
-        redis-acl.conf) how="docs/ACL-GRANTS.md, 'Changing a grant'" ;;
+        redis.conf.broker) how="docs/RESTART-WINDOW.md, 'Step 1b' says how" ;;
+        redis-acl.conf) how="docs/ACL-GRANTS.md, 'Changing a grant' says how to apply it live" ;;
       esac
       note "deploy/$rel changed since $(basename "$previous_dir"). A deploy never installs it:" \
-        "$how says how, valkey-server rereads it only in a restart window" \
+        "$how, valkey-server rereads the file only in a restart window" \
         "(docs/RESTART-WINDOW.md), and tests/deploy compares it with the node"
     fi
   done
