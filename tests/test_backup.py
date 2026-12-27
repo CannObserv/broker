@@ -266,7 +266,8 @@ def _checkers_on_path(monkeypatch, tmp_path: Path, *names: str) -> None:
 def test_check_rdb_prefers_valkeys_checker(monkeypatch, tmp_path) -> None:
     """7.0.15's checker rejects Valkey's RDB v11, and Valkey's reads 7.0's v10
     and reports its ``redis-ver``. So Valkey's goes first whichever engine is
-    running, which is what keeps the soak, with both installed, verified (#102)."""
+    running, which is what kept the soak, with both installed, verified (#102).
+    The node has had Valkey's alone since 2026-12-25 (#156)."""
     _checkers_on_path(monkeypatch, tmp_path, "valkey-check-rdb", "redis-check-rdb")
     assert check_rdb(tmp_path / "x.rdb").strip() == "valkey-check-rdb"
 

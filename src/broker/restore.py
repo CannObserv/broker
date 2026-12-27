@@ -180,7 +180,7 @@ def _digests_next_steps(dest: Path, source: str, users: str) -> str:
         f" | head -c 40 | sha256sum | cut -d' ' -f1)\" | sudo tee -a {dest} >/dev/null\n"
         "  acladmin, brokeradmin and patching:"
         " docs/NODE-CREDENTIALS.md, 'On a new or rebuilt node'\n"
-        "then render and install users.acl - deploy/README.md, 'Installing the ACL users'\n"
+        "then render and install users.acl - docs/ACL-GRANTS.md, 'Installing the ACL users'\n"
     )
 
 

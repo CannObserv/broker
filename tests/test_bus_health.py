@@ -93,6 +93,7 @@ from src.broker.bus_health import (
 )
 from src.broker.logging import build_json_formatter
 from tests.canonical import CANONICAL_STREAMS
+from tests.doc_pointers import assert_section_holds_text, pointers
 
 
 @pytest.fixture
@@ -737,8 +738,8 @@ def test_archiver_derived_keeps_the_shared_rules() -> None:
     command ids dropped, unapplicable ones recorded `failed`, undecodable frames
     logged and acked (CannObserv/broker#185, Archiver's answer (a)) - so the
     shared five minutes and the two-tick rule fit, and it writes no queue:
-    `content.derived.dlq` stays Watcher's. Dormant until slice C's deploy
-    creates it."""
+    `content.derived.dlq` stays Watcher's. Dormant until seen: slice C's deploy
+    created it, 2026-12-19."""
     derived = _check_for(CONTENT_DERIVED)
     archiver = next(g for g in derived.groups if g.name == "archiver.derived")
     assert archiver.warn_pending_entry_age_seconds is None
@@ -898,10 +899,11 @@ def test_info_watch_events_is_an_uncapped_fact_stream_archivers_group_awaits() -
     no length or age opinion, since a fact publish carries no `maxlen`
     (CannObserv/watcher#327, #369) and nothing on the instance trims it.
 
-    **Dormant until seen**, provisioner's shape: Watcher deploys its outbox
-    first and the facts accumulate ungrouped until Archiver's consumer
-    (CannObserv/archiver#369) creates the group, at `0`. Before that, absence
-    is go-live not yet run; once seen, it is `group-missing` every tick.
+    **Dormant until seen**, provisioner's shape: Watcher deployed its outbox
+    first (facts since 2026-10-21) and they accumulated ungrouped until
+    Archiver's consumer (CannObserv/archiver#369) created the group, at `0`.
+    Never seen, absence is go-live not yet run, as on a rebuilt node; once seen,
+    it is `group-missing` every tick.
     """
     events = _check_for(INFO_WATCH_EVENTS)
     assert _only_group(events) == GroupCheck(
@@ -920,10 +922,11 @@ def test_info_watch_check_is_a_never_trimmed_command_stream_with_one_pool() -> N
     worker pool, `watcher.watch-check`: `content.persist`'s posture - never
     trimmed, so any decrease in its length is a fault.
 
-    **Not dormant.** Watcher's consumer runs live before anyone issues
-    (CannObserv/watcher#371; Archiver issues at F4), so the group exists
-    before the first command. A stream Archiver has written without it is the
-    go-live order inverted, and commands a later `$` create would skip.
+    **Not dormant.** Watcher's consumer ran live before anyone issued
+    (CannObserv/watcher#371; Archiver since 2026-11-09, CannObserv/archiver#370),
+    so the group existed before the first command. A stream Archiver has written
+    without it is the go-live order inverted, and commands a later `$` create
+    would skip.
     """
     check = _check_for(INFO_WATCH_CHECK)
     assert _only_group(check) == GroupCheck(
@@ -982,10 +985,10 @@ def test_content_capture_is_a_never_trimmed_command_stream_with_one_pool() -> No
     any decrease in its length is a fault, and no cap for a length threshold to
     mirror.
 
-    **Not dormant.** Replicator's consumer (CannObserv/replicator#138) deploys
-    before Archiver issues anything (CannObserv/archiver#380, after #397), so
-    the group exists before the first command. A stream Archiver has written
-    without it is the go-live order inverted.
+    **Not dormant.** Replicator's consumer (CannObserv/replicator#138, live
+    2026-10-26) deployed before Archiver issued anything (CannObserv/archiver#380,
+    since 2026-11-11), so the group existed before the first command. A stream
+    Archiver has written without it is the go-live order inverted.
 
     Its undelivered threshold is the fetch handler's, two handlers at
     replicator's fetch ceiling (CR 2, CannObserv/broker#117): see the tests
@@ -4458,36 +4461,16 @@ def test_main_passes_the_backup_state_path_through(stub_main_deps, monkeypatch) 
 
 # --- the doc pointer a finding hands its reader ---
 
-_DOC_POINTER = re.compile(r'docs/(?P<doc>[A-Z][A-Z-]*\.md), "(?P<title>[^"]+)"')
-_DOCS = Path(__file__).resolve().parent.parent / "docs"
-
-
-def _section_body(doc: Path, title: str) -> str:
-    """The first prose under the heading starting ``title``, blank lines skipped."""
-    lines = doc.read_text().splitlines()
-    start = next(
-        i
-        for i, line in enumerate(lines)
-        if line.startswith("#") and line.lstrip("#").strip().replace("`", "").startswith(title)
-    )
-    return next((line for line in lines[start + 1 :] if line.strip()), "")
-
-
-def _headings(doc: Path) -> list[str]:
-    """Markdown headings, backticks dropped, skipping fenced code - whose `#`
-    lines are shell comments, and one could otherwise stand in for a heading."""
-    headings, fenced = [], False
-    for line in doc.read_text().splitlines():
-        if line.startswith("```"):
-            fenced = not fenced
-        elif not fenced and line.startswith("#"):
-            headings.append(line.lstrip("#").strip().replace("`", ""))
-    return headings
-
 
 async def _finding_with_a_doc_pointer(fake_redis, check: str) -> bus_health.Finding:
     if check == "eviction-policy":
         (finding,) = evaluate_memory(used_memory=100, maxmemory=1000, policy="volatile-lru")
+        return finding
+    if check == "memory":
+        (finding,) = evaluate_memory(used_memory=100, maxmemory=0, policy="noeviction")
+        return finding
+    if check == "backup":
+        (finding,) = evaluate_backup(None, now=_T0, installed=True)
         return finding
     previous_state: dict[str, int] = {}
     if check == "group-undelivered":
@@ -4524,6 +4507,8 @@ async def _finding_with_a_doc_pointer(fake_redis, check: str) -> bus_health.Find
     "check",
     [
         "eviction-policy",
+        "memory",
+        "backup",
         "dlq",
         "dlq-unobserved",
         "group-missing",
@@ -4545,18 +4530,7 @@ async def test_the_doc_section_a_finding_points_at_exists(fake_redis, check) -> 
     names, and `group-undelivered` was the one check missing from this list.
     """
     finding = await _finding_with_a_doc_pointer(fake_redis, check)
-    pointers = _DOC_POINTER.findall(finding.message)
-    assert pointers, f"{check} carries no docs pointer: {finding.message}"
-    for doc, title in pointers:
-        path = _DOCS / doc
-        assert path.is_file(), f"{check} points at docs/{doc}, which does not exist"
-        assert any(h.startswith(title) for h in _headings(path)), (
-            f"{check} points at docs/{doc}, {title!r} - no heading there starts that way"
-        )
-        # A split leaves a stub heading behind so inbound links resolve, which
-        # satisfied the check above while the operator landed on a redirect:
-        # the 2026-09-29 split of STREAMS.md did exactly that to the DLQ findings.
-        assert not _section_body(path, title).startswith("Moved to"), (
-            f"{check} points at docs/{doc}, {title!r}, which is a moved-section stub - "
-            "point it at where the section went"
-        )
+    found = pointers(finding.message)
+    assert found, f"{check} carries no docs pointer: {finding.message}"
+    for doc, title in found:
+        assert_section_holds_text(doc, title, check)

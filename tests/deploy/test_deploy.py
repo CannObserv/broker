@@ -959,7 +959,8 @@ class TestTheIndex:
         result = world.run()
         assert result.returncode == 1
         assert f"refused {build}" in result.stderr and "before #144" in result.stderr
-        assert "nothing switched" in result.stderr and "Environment" in result.stderr
+        assert "nothing switched" in result.stderr
+        assert "docs/CI.md, 'The co-pypi index'" in result.stderr
         assert not syncs(world) and not [c for c in world.calls() if c.startswith("co-pypi")]
         assert world.target() is None
         journaled = [c for c in world.calls() if c.startswith("logger -t broker-deploy refused")]
@@ -2261,7 +2262,7 @@ class TestTheDriftTimer:
         assert_ok(result)
         assert world.target() != before
         assert f"systemctl enable --now {DRIFT_TIMER} failed" in result.stderr
-        assert "deploy/README.md, The drift check" in result.stderr
+        assert "docs/NODE-UNITS.md, 'The drift check'" in result.stderr
 
     def test_a_hand_edited_unit_is_replaced_and_named(self, world):
         (world.units / BACKUP).write_text("edited by hand\n")
@@ -2407,6 +2408,24 @@ class TestHostConfigs:
         assert "deploy/redis.conf.broker changed since" in result.stderr
         assert "restart window" in result.stderr
         assert "redis-acl.conf changed" not in result.stderr
+
+    def test_each_derived_configs_note_names_its_own_runbook(self, world):
+        """One message, two files changed two ways: a grant applied live, a
+        directive in the restart window. The titles are held to the docs by
+        ``tests/test_doc_pointers.py`` (#226)."""
+        runbooks = {
+            "redis.conf.broker": "docs/RESTART-WINDOW.md, 'Step 1b'",
+            "redis-acl.conf": "docs/ACL-GRANTS.md, 'Changing a grant'",
+        }
+        assert set(runbooks) == set(derived_configs()), "a derived config names no runbook"
+        world.push(dict.fromkeys(runbooks, "v1\n"))
+        assert_ok(world.run())
+        world.push(dict.fromkeys(runbooks, "v2\n"))
+        result = world.run()
+        assert_ok(result)
+        for rel, runbook in runbooks.items():
+            (note,) = [ln for ln in result.stderr.splitlines() if f"{rel} changed since" in ln]
+            assert [r for r in runbooks.values() if r in note] == [runbook], note
 
     def test_a_derived_config_on_a_first_deploy_points_at_the_parity_tests(self, world):
         world.push({"redis.conf.broker": "maxmemory 512mb\n", "redis-acl.conf": "user a on\n"})

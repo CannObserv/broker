@@ -850,7 +850,7 @@ ANSWERED_READS: dict[str, dict[str, frozenset[str]]] = {
         ),
     },
     # content.capture's reads are derived from the role (CannObserv/broker#114)
-    # rather than answered: CannObserv/replicator#138 has no call site yet, and
+    # rather than answered: CannObserv/replicator#138 had no call site then, and
     # its loop is the same spec-driven one, so the stream takes the consume
     # selector's three reads and its queue the drainer's audit pair.
     # content.media's the same way (CannObserv/broker#185), for
@@ -1360,11 +1360,11 @@ def test_replicator_stanza_names_the_source_its_persist_grant_was_read_off() -> 
 #
 # `content.capture` (archiver -> replicator, one worker pool), the contract of
 # cannobserv#571, co-core 0.37.1. Read off the contract and replicator's
-# spec-driven loop, not captured: CannObserv/replicator#138 has no consumer yet
-# and CannObserv/archiver#380 issues after archiver#397. The group, the
-# ceiling's XPENDING and the `capture` dedupe namespace are asserted over
-# REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in. The outcomes
-# ride content.artifacts on grants both already hold.
+# spec-driven loop, not captured: neither end ran then. CannObserv/replicator#138
+# has consumed since 2026-10-26, CannObserv/archiver#380 issued since 2026-11-11.
+# The group, the ceiling's XPENDING and the `capture` dedupe namespace are
+# asserted over REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in.
+# The outcomes ride content.artifacts on grants both already hold.
 
 
 def test_archiver_issues_content_capture_and_can_neither_read_nor_cap_it(users) -> None:
