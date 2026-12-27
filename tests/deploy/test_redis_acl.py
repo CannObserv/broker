@@ -1298,7 +1298,7 @@ def test_watcher_issues_content_process_and_cannot_cap_it(users) -> None:
 # cannobserv#493. Replicator's line is read off its persist handler
 # (CannObserv/replicator#114 step 6), not captured: the loop is off by default
 # behind REPLICATOR_PERSIST_ENABLED, and had not run against this node then. It
-# is on since 2026-09-26, and archiver's first command came 2026-10-01.
+# has been on since 2026-09-26; archiver's first command came 2026-10-01.
 # The group, the ceiling's XPENDING and the dedupe namespace are asserted over
 # REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in.
 
