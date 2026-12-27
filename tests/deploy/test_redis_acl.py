@@ -323,17 +323,18 @@ def test_replicator_can_name_every_dedupe_namespace(users) -> None:
     CannObserv/broker#9 records what these keys are: `replicator:cmd:<stream>:
     <command_id>`, written after a handler completes and read by an `EXISTS`
     *before* the next one runs. There is one namespace per command stream, so
-    today there are two - `fetch` and `replicate` - and the tracked grant named
+    then there were two - `fetch` and `replicate` - and the tracked grant named
     only `~replicator:cmd:fetch:*`.
 
-    That is correction eleven in its key-pattern form. The command inventory was
-    read off the wire, the replicate loop has never completed a command (no
-    alias table is provisioned), so its namespace is **empty rather than
-    absent** and nothing could have observed the gap. The moment that loop
-    completes one - which is what broker#7 exists to make happen - the `EXISTS`
-    is denied, replicator#82 classifies NOPERM transient, and the loop backs off
-    and retries forever without ever running a handler. Nothing is lost and
-    nothing progresses.
+    That was correction eleven in its key-pattern form. The command inventory
+    was read off the wire, and the replicate loop had never completed a command
+    (no alias table was provisioned), so its namespace was **empty rather than
+    absent** and nothing could have observed the gap. Its first command would
+    have been denied at the `EXISTS`, a NOPERM replicator#82 classifies
+    transient, and the loop would have backed off and retried forever without
+    ever running a handler: nothing lost, nothing progressing. That command came
+    the same day, after the fix (broker#7), and the loop has completed them
+    since 2026-09-11.
 
     Asserted over the streams the probe says replicator consumes rather than
     over the two names, so a command stream given to replicator cannot arrive
@@ -937,8 +938,8 @@ ARCHIVER_TRIMS = frozenset({INFO_CHANGES})
 
 #: The caller archiver's `+xdel` on the three queues it drains is held for: the
 #: triage tooling, `TRIAGE_DLQS` in archiver's `src/core/changes/dlq_triage.py`.
-#: It issues nothing until archiver v4.17.0 deploys; until then the grant names
-#: the issue that will issue it.
+#: Shipped in archiver v4.17.0, and seen issuing here: a discard on
+#: `info.watch-events.dlq`, 2026-11-03T14:27:48Z (CannObserv/archiver#399).
 ARCHIVER_DLQ_TRIAGE = "CannObserv/archiver#238"
 
 #: Archiver's half of the `+xdel` pin, renamed when archiver#369 made
@@ -985,9 +986,9 @@ def test_archiver_dead_letter_disposals_name_their_caller(users) -> None:
     The grant stays (`test_a_dlq_writer_can_also_drain_it`,
     `test_the_drainer_can_delete_from_every_queue_it_drains_and_can_read`). What
     this adds is the rule `brokeradmin`'s stanza is already held to: a grant
-    nothing issues names its caller, or the next reader cannot tell a decision
-    from an oversight. Its caller is archiver's triage, which issues nothing
-    until archiver v4.17.0 deploys.
+    nothing here issues names its caller, or the next reader cannot tell a
+    decision from an oversight. Its caller is archiver's triage, seen issuing
+    it 2026-11-03T14:27:48Z (CannObserv/archiver#399).
 
     Archiver pins the other half: `TRIAGE_DLQS`, derived from the groups it
     consumes, is held to these three queues by
@@ -1123,12 +1124,12 @@ def test_replicator_holds_the_xpending_its_delivery_ceiling_reads(users) -> None
 # `content.process` (watcher -> processor, one worker pool) and `content.derived`
 # (processor -> watcher, broadcast), the contract of cannobserv#486. The worker
 # pool was observo's until CannObserv/broker#75 re-homed it on its own service,
-# with the line unchanged. Neither consumer is built, so nothing on these two
-# lines was captured under MONITOR: processor's whole line is read off
-# co-core-aio's group-consumer driver and the contract, and its stanza has to
-# say so - the header's "observed, not guessed"
-# is a claim about provenance, and a line read off source is a different
-# provenance, not a lesser one.
+# with the line unchanged. Neither consumer was built when the grants were
+# written, so nothing on these two lines was captured under MONITOR; both have
+# run since 2026-10-03. Processor's whole line is read off co-core-aio's
+# group-consumer driver and the contract, and its stanza has to say so - the
+# header's "observed, not guessed" is a claim about provenance, and a line read
+# off source is a different provenance, not a lesser one.
 
 #: Every key processor may name, by any route. The issue's "nothing else".
 PROCESSOR_KEYS = frozenset({CONTENT_PROCESS, dlq_name(CONTENT_PROCESS), CONTENT_DERIVED})
@@ -1172,11 +1173,12 @@ def test_processor_holds_the_driver_inventory_and_no_more(users) -> None:
 
 
 def test_processor_stanza_names_the_source_its_inventory_was_read_off(users) -> None:
-    """The header says the command lists are observed. This one is not - the
-    consumer is not built - so the stanza says what stands in for a capture:
-    the driver the list was read off, and the issue whose consumer will be the
-    first to exercise it. The next reader can then tell a grant read off source
-    from one seen on the wire, which is the distinction the header exists for."""
+    """The header says the command lists are observed. This one was not - the
+    consumer was not built then; it has run since 2026-10-02 - so the stanza
+    says what stood in for a capture: the driver the list was read off, and the
+    issue whose consumer was the first to exercise it. The next reader can then
+    tell a grant read off source from one seen on the wire, which is the
+    distinction the header exists for."""
     prose = stanza("processor")
     for needle in ("co-core-aio", "CannObserv/processor#1", "CannObserv/broker#75"):
         assert needle in prose, f"processor's stanza does not name {needle}"
@@ -1190,8 +1192,9 @@ def test_processor_stanza_names_the_source_its_inventory_was_read_off(users) -> 
 PROVISIONER_COMMANDS = frozenset({*GROUP_CONSUMER_COMMANDS, "+xrange", "+info", "+ping"})
 
 #: The issue's first ask granted `+xlen` and `+xinfo|stream` as well; nothing
-#: issues either, so they are cut pending the owner's confirmation. The rest is
-#: what processor is withheld, plus every write: it publishes nothing.
+#: issues either, so they were cut, which the owner confirmed 2026-10-07
+#: (CannObserv/broker#78). The rest is what processor is withheld, plus every
+#: write: it publishes nothing.
 PROVISIONER_WITHHELD = frozenset(
     {"+xlen", "+xinfo|stream", "+xinfo", "+xpending", "+xclaim", "+xread"}
     | {"+xadd", "+xtrim", "+xdel", "+set", "+exists"}
@@ -1222,7 +1225,7 @@ def test_provisioner_holds_what_it_issues_and_no_more(users) -> None:
 
 def test_provisioner_stanza_names_the_source_its_inventory_was_read_off(users) -> None:
     """Read off source before it ran here, like processor's: the stanza says
-    so, names the commit, and names what was cut for its owner to confirm."""
+    so, names the commit, and names what was cut, as its owner confirmed."""
     prose = stanza("provisioner")
     for needle in ("co-core-aio", "CannObserv/broker#78", "03e7acf", "+xlen", "+xinfo|stream"):
         assert needle in prose, f"provisioner's stanza does not name {needle}"
@@ -1267,9 +1270,9 @@ def test_a_command_stream_has_one_probed_group_and_its_consumer_holds_the_group_
 
 
 def test_watcher_issues_content_process_and_cannot_cap_it(users) -> None:
-    """Watcher's half of the pair, ahead of CannObserv/watcher#325: publish
-    `content.process`, consume `content.derived` in a group, write and empty
-    `content.derived.dlq`.
+    """Watcher's half of the pair, live since 2026-10-03
+    (CannObserv/watcher#325): publish `content.process`, consume
+    `content.derived` in a group, write and empty `content.derived.dlq`.
 
     No `+xtrim` on the command stream, by design rather than omission: a cap
     deletes commands the worker pool has not been delivered and orphans the PEL
@@ -1293,8 +1296,9 @@ def test_watcher_issues_content_process_and_cannot_cap_it(users) -> None:
 #
 # `content.persist` (archiver -> replicator, one worker pool), the contract of
 # cannobserv#493. Replicator's line is read off its persist handler
-# (CannObserv/replicator#114 step 6), not captured: the loop ships disabled
-# behind REPLICATOR_PERSIST_ENABLED, and nothing has run it against this node.
+# (CannObserv/replicator#114 step 6), not captured: the loop is off by default
+# behind REPLICATOR_PERSIST_ENABLED, and had not run against this node then. It
+# is on since 2026-09-26, and archiver's first command came 2026-10-01.
 # The group, the ceiling's XPENDING and the dedupe namespace are asserted over
 # REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in.
 
@@ -1419,12 +1423,12 @@ def test_the_capture_stanzas_name_their_contract_and_requests() -> None:
 #
 # `content.media` (archiver -> replicator, one worker pool), the contract of
 # cannobserv#861, co-core 0.54.10: content.capture's posture. Read off the
-# contract and replicator's spec-driven loop, not captured: neither
-# CannObserv/replicator#362's consumer nor CannObserv/archiver#662's issuer has
-# run. The group, the ceiling's XPENDING and the dedupe namespace are asserted
-# over REPLICATOR_COMMAND_STREAMS above, which the probe row puts it in. The
-# outcomes, `media_stored` and `media_failed`, ride content.artifacts on grants
-# both already hold.
+# contract and replicator's spec-driven loop, not captured: neither end ran
+# then. CannObserv/replicator#362 has consumed since 2026-12-19,
+# CannObserv/archiver#662 issued since 2026-12-20. The group, the ceiling's
+# XPENDING and the dedupe namespace are asserted over REPLICATOR_COMMAND_STREAMS
+# above, which the probe row puts it in. The outcomes, `media_stored` and
+# `media_failed`, ride content.artifacts on grants both already hold.
 
 
 def test_archiver_issues_content_media_and_can_neither_read_nor_cap_it(users) -> None:
@@ -1509,17 +1513,20 @@ def test_the_media_stanzas_name_their_contract_and_requests() -> None:
 #
 # `info.watch-events` (watcher -> archiver, a fact) and `info.watch-check`
 # (archiver -> watcher, a command), cannobserv#563 and #564, co-core 0.37.0.
-# Read off the contract and co-core-aio's driver, not captured: neither end
-# has run against this node. The group commands, the queues' writes and
+# Read off the contract and co-core-aio's driver, not captured: neither end ran
+# then. Facts have flowed since 2026-10-21 and been consumed since 2026-11-03;
+# commands have been issued since 2026-11-09, to a consumer up since 2026-10-20
+# (CannObserv/watcher#371). The group commands, the queues' writes and
 # disposals, and the publish halves are asserted by the parametrised tests
 # above from the two inventory rows; what is here is what they do not say.
 
 
 def test_watcher_publishes_info_watch_events_and_cannot_cap_it(users) -> None:
     """The fact stream's producer: `+xadd` in its one publish selector, in no
-    `+xtrim` selector - a trim before Archiver's group exists would delete
-    facts the group, created at `0`, was going to be delivered - and no key
-    on the queue, which is the consumer's to write and drain."""
+    `+xtrim` selector - a trim before Archiver's group existed would have
+    deleted facts the group, created at `0`, was owed, and one past its
+    position still would - and no key on the queue, which is the consumer's to
+    write and drain."""
     rules = users["watcher"]
     assert admits(selector_patterns(rules, "+xadd"), INFO_WATCH_EVENTS)
     assert not admits(selector_patterns(rules, "+xtrim"), INFO_WATCH_EVENTS)
@@ -2700,7 +2707,7 @@ def test_the_operator_can_dispose_of_one_dlq_entry_and_nothing_else(tracked_acl_
 
 
 def test_processor_serves_the_processing_pair_and_is_refused_the_rest(tracked_acl_broker) -> None:
-    """The processor line exercised the way co-core-aio's driver will exercise it
+    """The processor line exercised the way co-core-aio's driver exercises it
     (CannObserv/broker#62, #75), on redis's own matcher.
 
     The group is created at `$` by processor itself - it holds `+xgroup|create`,
@@ -2741,7 +2748,7 @@ def test_processor_serves_the_processing_pair_and_is_refused_the_rest(tracked_ac
 
 
 def test_provisioner_reads_its_group_and_is_refused_the_rest(tracked_acl_broker) -> None:
-    """The provisioner line exercised the way its consumer will: the group at
+    """The provisioner line exercised the way its consumer does: the group at
     `$`, a blocking read, the reclaim and the ack; `rebuild`'s XRANGE; and the
     health check. Every write is refused, and so is every read the ask listed
     and the code does not issue (CannObserv/broker#78)."""
@@ -2777,8 +2784,8 @@ def test_provisioner_reads_its_group_and_is_refused_the_rest(tracked_acl_broker)
 
 
 def test_watcher_issues_content_process_and_consumes_content_derived(tracked_acl_broker) -> None:
-    """Watcher's half of the pair on redis's own matcher, ahead of
-    CannObserv/watcher#325: the command it issues, the cap it is refused, the
+    """Watcher's half of the pair on redis's own matcher
+    (CannObserv/watcher#325): the command it issues, the cap it is refused, the
     fact stream it reads in a group and cannot publish to, and the queue it
     writes and empties."""
     client = tracked_acl_broker("watcher")
