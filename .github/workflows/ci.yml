@@ -7,11 +7,15 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Daily (#147). A schedule and a dispatch always run the pytest job, so they
+    # Weekly, late Sunday evening Pacific: Monday in cron's UTC, 22:37 PST or
+    # 23:37 PDT, and GitHub starts it hours late. It was daily until 2026-12-28;
+    # since #168 a merge's own push run tests in full, so this mostly catches what
+    # breaks without a commit.
+    # A schedule and a dispatch always run the pytest job (#147), so they
     # are the only runner runs an attested, directly shipped commit gets, and
     # what scripts/deploy.sh deploys one from: docs/CI.md, *The local gate's
     # attestation*.
-    - cron: "37 6 * * *"
+    - cron: "37 6 * * 1"
 
 permissions:
   contents: read

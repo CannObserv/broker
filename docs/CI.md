@@ -143,11 +143,11 @@ re-run of it skips again. `scripts/deploy.sh` requires the `pytest` *step* to
 have run and passed (`CI_STEPS`), so a push run whose `pytest` job was skipped
 is not a pass. For that run alone, with every other job green, it takes the
 newest **full run** of the same commit on `main` instead: a `workflow_dispatch`
-or the daily `schedule`, which never skip it. Under `pr` mode (#168) a commit
-reaches `main` as GitHub's merge, which nobody attests, so its push run tests in
-full and needs no dispatch: this is left for a commit pushed straight to `main`.
-On the PR, a skipped `pytest` passes a required check [GitHub docs], so an
-attested PR merges on `lint + test`.
+or the weekly `schedule` (Mondays 06:37Z), which never skip it. Under `pr` mode
+(#168) a commit reaches `main` as GitHub's merge, which nobody attests, so its
+push run tests in full and needs no dispatch: this is left for a commit pushed
+straight to `main`. On the PR, a skipped `pytest` passes a required check
+[GitHub docs], so an attested PR merges on `lint + test`.
 
 ```bash
 gh workflow run ci.yml --ref main   # needs Actions: write; or the Actions tab

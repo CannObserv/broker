@@ -1451,6 +1451,7 @@ class TestAnAttestedCommit:
         result = world.run()
         assert result.returncode == 1
         assert "gh workflow run ci.yml --ref main" in result.stderr
+        assert "wait for the weekly schedule" in result.stderr
         assert_nothing_happened(world)
 
     def test_a_commit_behind_the_tip_is_refused_naming_the_tip(self, world):

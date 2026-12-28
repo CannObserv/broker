@@ -351,7 +351,7 @@ finished_run() { # <push|full> [<the push run's url>]
     elif [[ -z "$run" && "$kind" == full ]]; then
       die "CI skipped $HEAVY_JOB on $build's push run: the local gate attested it (gate/local)," \
         "and a release needs the tests from a runner. Dispatch ci.yml on main (gh workflow run" \
-        "ci.yml --ref main, with Actions: write; or the Actions tab), or wait for the daily schedule" \
+        "ci.yml --ref main, with Actions: write; or the Actions tab), or wait for the weekly schedule" \
         "run, then deploy again; or pass --skip-ci. Dispatched in the last minute? Its run may not" \
         "be listed yet. Nothing was built. Push run: $pushed"
     elif [[ -z "$run" && "$merge" != "$sha" ]]; then
