@@ -1346,8 +1346,9 @@ STREAM_CHECKS: tuple[StreamCheck, ...] = (
     # Both undelivered thresholds are the shared one on the shared assumption -
     # a blocking XREADGROUP through co-core-aio's driver - and neither consumer
     # has timed its handler. A watch-check's is a pre-flight and a deferred job,
-    # not the fetch; a watch fact's composes and records, and a separate drain
-    # sends, for facts since 2026-11-06T21:00:00Z (CannObserv/watcher#376).
+    # not the fetch; a watch fact's only composes and records: a separate drain
+    # does the sending, live for facts at or after 2026-11-06T21:00:00Z
+    # (CannObserv/watcher#376).
     StreamCheck(
         INFO_WATCH_EVENTS,
         groups=(
