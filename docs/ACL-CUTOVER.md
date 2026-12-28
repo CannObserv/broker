@@ -156,7 +156,7 @@ this section's own table did. The env files are each service's:
 | watcher | `/etc/watcher/.env` |
 | replicator | `/etc/replicator/.env` |
 | processor | `/etc/processor/.env`, on `co-processor`, as `CO_PROCESSOR_BUS_URL` - read by the `processor` unit since 2026-10-02 (CannObserv/broker#75) |
-| provisioner | `/etc/provisioner/consumer.env`, on `co-provisioner`, as `PROVISIONER_BUS_URL` (URL-encoded) - the `provisioner-consumer` unit's; not yet handed off (CannObserv/broker#78) |
+| provisioner | `/etc/provisioner/consumer.env`, on `co-provisioner`, as `PROVISIONER_BUS_URL` (URL-encoded) - handed off 2026-10-07 and read by the `provisioner-consumer` unit since 2026-10-12 (CannObserv/broker#78) |
 
 **As of the 2026-09-10 cutover, and no longer true:** watcher ran in `lax` on its
 own VM, and replicator shared that VM with no tailnet node of its own - inferred
