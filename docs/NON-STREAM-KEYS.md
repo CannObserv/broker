@@ -52,8 +52,8 @@ that blast radius.
 > denied at the `EXISTS` before the handler, a `NOPERM` replicator#82 classifies
 > transient, and the loop would have backed off and retried forever without ever
 > running a handler. Nothing lost, nothing progressing. Fixed live 2026-09-10 to
-> `~replicator:cmd:*`; that command arrived the same day, after the fix
-> (broker#7), and the loop has completed them since 2026-09-11.
+> `~replicator:cmd:*`; that command came the same day under broker#7, after the
+> fix, and the loop has completed them since 2026-09-11.
 > `tests/deploy/test_redis_acl.py` now derives the namespaces from co-core's
 > command taxonomy, so a further command stream cannot arrive without a grant or
 > a red test. Same lesson as the `+exists` omission that wedged the fetch loop

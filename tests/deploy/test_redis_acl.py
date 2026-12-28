@@ -333,7 +333,7 @@ def test_replicator_can_name_every_dedupe_namespace(users) -> None:
     have been denied at the `EXISTS`, a NOPERM replicator#82 classifies
     transient, and the loop would have backed off and retried forever without
     ever running a handler: nothing lost, nothing progressing. That command came
-    the same day, after the fix (broker#7), and the loop has completed them
+    the same day under broker#7, after the fix, and the loop has completed them
     since 2026-09-11.
 
     Asserted over the streams the probe says replicator consumes rather than
