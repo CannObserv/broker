@@ -45,16 +45,17 @@ that blast radius.
 
 > **The plural is load-bearing, and getting it wrong is silent.** The ACL granted
 > `~replicator:cmd:fetch:*` until broker#9 - one segment of the namespace rather
-> than the namespace. Nothing could have observed the gap: the replicate loop
-> completes no commands while no alias table is provisioned, so its namespace is
-> **empty rather than absent**, and a grant derived from what was seen on the
-> wire cannot see a namespace with no traffic. The moment that loop completes
-> one - which is what broker#7 exists to make happen - the `EXISTS` before the
-> handler is denied, replicator#82 classifies `NOPERM` transient, and the loop
-> backs off and retries forever without ever running a handler. Nothing lost,
-> nothing progressing. Fixed live 2026-09-10 to `~replicator:cmd:*`;
+> than the namespace. Nothing could have observed the gap: the replicate loop had
+> never completed a command, no alias table being provisioned, so its namespace
+> was **empty rather than absent**, and a grant derived from what was seen on the
+> wire cannot see a namespace with no traffic. The first command would have been
+> denied at the `EXISTS` before the handler, a `NOPERM` replicator#82 classifies
+> transient, and the loop would have backed off and retried forever without ever
+> running a handler. Nothing lost, nothing progressing. Fixed live 2026-09-10 to
+> `~replicator:cmd:*`; that command came the same day under broker#7, after the
+> fix, and the loop has completed them since 2026-09-11.
 > `tests/deploy/test_redis_acl.py` now derives the namespaces from co-core's
-> command taxonomy, so a third command stream cannot arrive without a grant or
+> command taxonomy, so a further command stream cannot arrive without a grant or
 > a red test. Same lesson as the `+exists` omission that wedged the fetch loop
 > the same day: **an observed inventory is only as good as its attribution**,
 > and a namespace with no traffic yet is the blind spot.
