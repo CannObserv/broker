@@ -283,13 +283,12 @@ def test_statuses_read_is_granted_on_the_job_that_reads_them():
 
 def test_a_schedule_and_a_dispatch_run_the_heavy_tier_on_main():
     """The only runner runs a directly shipped, attested commit gets, and what
-    scripts/deploy.sh deploys one from."""
+    scripts/deploy.sh deploys one from. The schedule is weekly, late Sunday
+    evening Pacific, which in cron's UTC is Monday: 22:37 PST, 23:37 PDT."""
     text = CI.read_text()
     on = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
     assert re.search(r"^  workflow_dispatch:$", on, re.M)
-    assert re.search(
-        r"^  schedule:\n(?:    #.*\n)*    - cron: \"[\d*]+ [\d*]+ \* \* \*\"$", on, re.M
-    )
+    assert re.search(r"^  schedule:\n(?:    #.*\n)*    - cron: \"37 6 \* \* 1\"$", on, re.M)
 
 
 # --- the concurrency group (#196) --------------------------------------------
