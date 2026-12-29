@@ -23,6 +23,13 @@ quiet *:00-*:07
 # quiet range can avoid them. It is WARN-only, so a tick inside a step is
 # harmless; a Redis step is best started just after one.
 
+# 3 times the dry run, the skill's own figure, stated because a stated factor is
+# the bulk's whole budget. Unstated, the bulk gets 90 s plus 7 s a package where
+# that is longer (gregoryfoster/skills#906), and the quiet range above leaves
+# 3,180 s an hour for the whole run: one like 2026-11-11's, 71 packages, two
+# held steps and a reboot, would take 3,199 s (#246).
+bulk-factor 3
+
 # --- the data store -------------------------------------------------------
 # Valkey 7.2 since CannObserv/broker#85's window: a redis-type store, on
 # Valkey's own unit. The skill reads its conf from ExecStart

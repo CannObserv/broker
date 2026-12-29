@@ -17,6 +17,10 @@ The rest are pure parses of the file, run everywhere:
 - **The cadence is stated weekly** (#128, #133). Absent reads as ``weekly`` too,
   so the reader's ``line`` is what tells a stated cadence from a default
   (gregoryfoster/skills#529).
+- **The bulk's budget is stated, 3 times its dry run** (#246). Absent reads as 3
+  too, but then the bulk's size can raise it (gregoryfoster/skills#906), and the
+  whole run has 3,180 s an hour between quiet ranges. The ``line`` tells them
+  apart.
 - **The backup covers the data store**, so the recovery point is the hourly
   snapshot already off the node rather than a second copy of ``dump.rdb``.
   The run saves first, as ``patching``, and names the object the backup says
@@ -133,6 +137,8 @@ def test_the_knob_reads_clean() -> None:
     assert knob["window"], "no window: apply.sh refuses every step"
     assert knob["cadence"]["value"] == "weekly"
     assert knob["cadence"]["line"] is not None, "weekly by default, not stated"
+    assert knob["bulk_factor"]["value"] == 3
+    assert knob["bulk_factor"]["line"] is not None, "3 by default, not stated"
     quiet = knob["quiet"]
     assert [(q["start"], q["end"]) for q in quiet] == [
         (f"{hour:02d}:00", f"{hour:02d}:07") for hour in range(24)
@@ -159,6 +165,10 @@ def test_no_knob_command_escalates() -> None:
 
 def test_the_cadence_is_stated_weekly() -> None:
     assert _named("cadence") == [["weekly"]]
+
+
+def test_the_bulk_factor_is_stated_as_three() -> None:
+    assert _named("bulk-factor") == [["3"]]
 
 
 def _logged(name: str, level: int, message: str, **extra: object) -> str:
