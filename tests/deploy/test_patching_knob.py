@@ -18,8 +18,9 @@ The rest are pure parses of the file, run everywhere:
   so the reader's ``line`` is what tells a stated cadence from a default
   (gregoryfoster/skills#529).
 - **The bulk's budget is stated, 3 times its dry run** (#246). Absent reads as 3
-  too, but then the bulk's size can raise it (gregoryfoster/skills#906), past
-  the 3,180 s the quiet range leaves an hour. The ``line`` tells them apart.
+  too, but then the bulk's size can raise it (gregoryfoster/skills#906), and the
+  whole run has 3,180 s an hour between quiet ranges. The ``line`` tells them
+  apart.
 - **The backup covers the data store**, so the recovery point is the hourly
   snapshot already off the node rather than a second copy of ``dump.rdb``.
   The run saves first, as ``patching``, and names the object the backup says
