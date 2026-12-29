@@ -26,8 +26,8 @@ quiet *:00-*:07
 # 3 times the dry run, the skill's own figure, stated because a stated factor is
 # the bulk's whole budget. Unstated, the bulk gets 90 s plus 7 s a package where
 # that is longer (gregoryfoster/skills#906), and the quiet range above leaves
-# 3,180 s an hour for the whole run: one like 2026-11-11's, 71 packages and two
-# held steps, would take 3,199 s (#246).
+# 3,180 s an hour for the whole run: one like 2026-11-11's, 71 packages, two
+# held steps and a reboot, would take 3,199 s (#246).
 bulk-factor 3
 
 # --- the data store -------------------------------------------------------
