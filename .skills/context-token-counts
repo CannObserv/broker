@@ -4,10 +4,12 @@
 # repo-wide figure in .skills/context-token-ratio, falling back to it for a
 # file never counted exactly or since drifted far from the size recorded here.
 14197 5967 AGENTS.md
-21894 8721 docs/ACL-CUTOVER.md
+21176 8754 README.md
+21638 8722 deploy/README.md
+21923 8736 docs/ACL-CUTOVER.md
 16765 6562 docs/ACL-GRANTS.md
 21725 9299 docs/BUS-HEALTH.md
-16770 6751 docs/CI.md
+16788 6763 docs/CI.md
 4205 1598 docs/CONSUMER-REGISTRATIONS.md
 11859 4588 docs/DLQ-DRAINING.md
 8625 3691 docs/HOST-DISK.md
@@ -18,7 +20,7 @@
 19788 8099 docs/NETWORK-PATHS.md
 14406 6137 docs/NODE-CREDENTIALS.md
 19787 7738 docs/NODE-UNITS.md
-4386 1721 docs/NON-STREAM-KEYS.md
+4473 1742 docs/NON-STREAM-KEYS.md
 23239 9397 docs/RECOVERY.md
 23419 9477 docs/RESTART-WINDOW.md
 16976 6728 docs/SKILLS.md
